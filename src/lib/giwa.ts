@@ -24,7 +24,12 @@ export const LAUNCH_FACTORY = AMMORA_DEPLOYMENT.contracts.launchFactory;
 export const FIRST_BUY_EXECUTOR = giwaSepoliaAtomicLaunchTargets.firstBuyExecutor;
 export const WETH = AMMORA_DEPLOYMENT.quoteAsset.token;
 
-/** Reviewed managed template #6 for the GIWA auto-route registry. */
+/**
+ * Reviewed template #6 (currently disabled on GIWA Sepolia) used as the policy
+ * reference. The console does not hardcode this id as the active template: it
+ * scans the launch factory's config registry for an enabled Config with the
+ * same policy and uses that id instead.
+ */
 export const TEMPLATE_ID = 6n;
 export const TEMPLATE_HASH =
   "0x6048908774397e0691bb0e19f72dabb790eb0d892d6081d3622b39e7f738e667" as const;
@@ -34,6 +39,8 @@ export const CHAIN_ID = 91342;
 export function getPublicClient() {
   return createPublicClient({
     chain: giwaSepolia,
-    transport: http(),
+    // JSON-RPC batching keeps the template scan (one call per Config) fast on
+    // the public GIWA RPC, which otherwise rate-limits sequential calls.
+    transport: http("https://sepolia-rpc.giwa.io", { batch: true }),
   });
 }

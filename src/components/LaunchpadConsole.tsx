@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   erc20Abi,
   formatUnits,
@@ -24,12 +24,15 @@ import {
   getPublicClient,
 } from "@/lib/giwa";
 import {
-  getReviewedTemplate,
+  resolveActiveTemplate,
+  resolveCachedTemplate,
   parseAtomicReceipt,
   planAtomicCreation,
   type AtomicInput,
   type AtomicPlan,
   type AtomicReceiptDetails,
+  type ActiveTemplateCache,
+  type TemplateConfig,
 } from "@/lib/ammora";
 
 type BuyPreview = Awaited<ReturnType<AmmoraSwapClient["prepareExactIn"]>>;
@@ -57,6 +60,37 @@ const EXPLORER_ADDRESS = (address: string) =>
 
 const short = (value: string) =>
   value.length > 12 ? `${value.slice(0, 6)}...${value.slice(-4)}` : value;
+
+const TEMPLATE_CACHE_KEY = "berkah-launchpad:active-template:v1";
+
+type TemplateCache = {
+  chainId: number;
+  registry: string;
+  templateId: string;
+  templateDecimals: number;
+  matchesReviewedPolicy: boolean;
+};
+
+function readTemplateCache(): TemplateCache | null {
+  try {
+    const raw = window.localStorage.getItem(TEMPLATE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as TemplateCache;
+    if (parsed.chainId !== CHAIN_ID) return null;
+    if (!/^\d+$/.test(parsed.templateId)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeTemplateCache(cache: TemplateCache) {
+  try {
+    window.localStorage.setItem(TEMPLATE_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // Storage can be unavailable (private mode); the in-session ref still works.
+  }
+}
 
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -99,6 +133,17 @@ export default function LaunchpadConsole() {
     input: AtomicInput;
     plan: AtomicPlan;
     templateDecimals: number;
+    templateId: bigint;
+    templateMatchesReviewedPolicy: boolean;
+  } | null>(null);
+
+  // Resolved once per session: the registry scan is read-only but costly on
+  // the public RPC, and the template id is stable for the lifetime of the page.
+  const templateRef = useRef<{
+    template: TemplateConfig;
+    templateId: bigint;
+    templateDecimals: number;
+    matchesReviewedPolicy: boolean;
   } | null>(null);
 
   const [creation, setCreation] = useState<AtomicReceiptDetails | null>(null);
@@ -215,12 +260,53 @@ export default function LaunchpadConsole() {
       return;
     }
 
-    setBusy("Membaca template #6...");
+    setBusy("Mencari template aktif di factory GIWA...");
     try {
       await ensureChain();
       const publicClient = getPublicClient();
-      const { template } = await getReviewedTemplate(publicClient);
-      const decimals = template.config.tokenDecimals;
+      let resolved = templateRef.current;
+      if (!resolved) {
+        const cached = readTemplateCache();
+        if (cached?.matchesReviewedPolicy) {
+          const cache: ActiveTemplateCache = {
+            chainId: cached.chainId,
+            registry: cached.registry as Address,
+            templateId: BigInt(cached.templateId),
+            templateDecimals: cached.templateDecimals,
+            matchesReviewedPolicy: true,
+          };
+          const verified = await resolveCachedTemplate(publicClient, cache);
+          if (verified) {
+            resolved = {
+              template: verified,
+              templateId: verified.configId,
+              templateDecimals: verified.config.tokenDecimals,
+              matchesReviewedPolicy: true,
+            };
+            templateRef.current = resolved;
+          }
+        }
+        if (!resolved) {
+          const active = await resolveActiveTemplate(publicClient);
+          resolved = {
+            template: active.template,
+            templateId: active.templateId,
+            templateDecimals: active.template.config.tokenDecimals,
+            matchesReviewedPolicy: active.matchesReviewedPolicy,
+          };
+          templateRef.current = resolved;
+          if (active.matchesReviewedPolicy) {
+            writeTemplateCache({
+              chainId: CHAIN_ID,
+              registry: active.registry,
+              templateId: active.templateId.toString(),
+              templateDecimals: active.template.config.tokenDecimals,
+              matchesReviewedPolicy: true,
+            });
+          }
+        }
+      }
+      const decimals = resolved.templateDecimals;
 
       const saleSupplyRaw = parseUnits(form.saleSupply, decimals);
       const thresholdRaw = parseUnits(form.threshold, 18);
@@ -255,8 +341,14 @@ export default function LaunchpadConsole() {
       };
 
       setBusy("Membuat rencana... (belum menandatangani)");
-      const result = await planAtomicCreation(publicClient, input);
-      setPreview({ input, plan: result.plan, templateDecimals: decimals });
+      const result = await planAtomicCreation(publicClient, input, resolved.template);
+      setPreview({
+        input,
+        plan: result.plan,
+        templateDecimals: decimals,
+        templateId: resolved.templateId,
+        templateMatchesReviewedPolicy: resolved.matchesReviewedPolicy,
+      });
       setNotice("Pratinjau dibuat. Tidak ada transaksi yang ditandatangani.");
     } catch (cause) {
       setError(message(cause));
@@ -308,7 +400,11 @@ export default function LaunchpadConsole() {
         }
 
         setBusy("Langkah 2/2: merencanakan ulang di block baru...");
-        const fresh = await planAtomicCreation(publicClient, preview.input);
+        const fresh = await planAtomicCreation(
+          publicClient,
+          preview.input,
+          templateRef.current?.template,
+        );
         if (fresh.plan.status !== "READY") {
           throw new Error("Setelah approval, rencana belum READY. Pratinjau ulang.");
         }
@@ -530,7 +626,8 @@ export default function LaunchpadConsole() {
               <p className="mt-2 text-sm leading-6 text-slate-400">
                 Jalankan atomic: buat Config, token + ALC, dan first buy dalam satu transaksi.
                 Config owner, Creator, dan payer harus wallet yang sama. First buy memakai WETH.
-                Desimal token diambil dari template #6 di chain; supply diparse dengan desimal itu.
+                Desimal token diambil dari template aktif di registry config factory GIWA
+                (preferensi kebijakan template reviewed #6); supply diparse dengan desimal itu.
               </p>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -661,6 +758,19 @@ export default function LaunchpadConsole() {
                   <p className="mt-2 text-sm text-slate-300">
                     Status rencana: <code className="text-emerald-300">{preview.plan.status}</code>
                   </p>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Template aktif: #{preview.templateId.toString()}
+                    {preview.templateMatchesReviewedPolicy
+                      ? " — kebijakan sesuai template reviewed"
+                      : " — fallback aktif (kebijakan reviewed tidak tersedia)"}
+                  </p>
+                  {!preview.templateMatchesReviewedPolicy && (
+                    <p className="mt-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-xs text-amber-100">
+                      Template reviewed #6 masih non-aktif dan tidak ada template dengan kebijakan yang
+                      sama yang aktif. Rencana memakai template aktif terpilih; periksa fee/parameter
+                      sebelum menandatangani.
+                    </p>
+                  )}
                   {preview.plan.status === "APPROVAL_REQUIRED" ? (
                     <p className="mt-2 text-sm text-slate-300">
                       Langkah pertama adalah approval WETH. Setelah terkonfirmasi, SDK akan

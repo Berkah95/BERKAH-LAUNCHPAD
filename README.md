@@ -58,9 +58,10 @@ Perintah lain:
 2. Isi nama token, symbol, metadata URI, supply token, ambang graduasi (WETH),
    first buy (WETH), minimum token keluar, dan batas waktu. Field
    partner/liquidity/leftover receiver kosong akan memakai wallet yang terhubung.
-3. Klik **Pratinjau transaksi**. Console membaca template #6 di chain, memverifikasi
-   hash dan status template, lalu menghitung ulang Config dan curve tanpa
-   menandatangani apa pun.
+3. Klik **Pratinjau transaksi**. Console mencari template aktif di registry config
+   factory GIWA (preferensi template reviewed #6, yang saat ini non-aktif), memverifikasi
+   hash/status, lalu menghitung ulang Config dan curve tanpa menandatangani apa pun.
+   Pratinjau menampilkan ID template yang dipakai.
 4. Review status rencana:
    - `APPROVAL_REQUIRED`: langkah pertama adalah approval WETH. Setelah terkonfirmasi,
      console memrencanakan ulang transaksi atomic di block baru.
@@ -77,7 +78,8 @@ Perintah lain:
 
 Aturan yang dipaksakan oleh implementasi:
 
-- Chain harus 91342 dan hash template #6 harus tetap sama.
+- Chain harus 91342. Template reviewed #6 tetap acuan kebijakan; console memilih ID
+  aktif dengan kebijakan yang sama dan menandai fallback jika tidak ada.
 - Config owner = Creator = payer = penerima first buy.
 - First buy tidak partial fill dan harus punya minimum output positif.
 - Setelah receipt sukses, jangan mengulang pembuatan; gunakan hash untuk rekonsiliasi.
