@@ -1,10 +1,12 @@
-Landing page dan prototip aplikasi launchpad untuk ekosistem **GIWA**, dibangun dengan
-**Next.js 16** (App Router), React 19, dan Tailwind CSS. Saat ini aplikasi berjalan
-sebagai halaman statis: menampilkan proyek contoh dan form pratinjau pembuatan proyek.
-Form tersebut **hanya membuat pratinjau lokal** — belum menerbitkan token, belum
-menghubungkan wallet, dan belum mengirim transaksi onchain.
+Landing page dan console launchpad untuk ekosistem **GIWA**, dibangun dengan
+**Next.js 16** (App Router), React 19, dan Tailwind CSS. Landing page di `/`
+menjelaskan proyek; console di `/launchpad` menyambungkan wallet EVM, membuat
+token + ALC + first buy secara atomic, dan membeli token tambah di curve ALC
+pre-graduation pada GIWA Sepolia (Chain ID 91342).
 
-> Status: prototype / UI preview. Bukan launchpad produksi dan belum diuji onchain.
+> Status: prototype alur launchpad. Token creation atomic dan swap ALC aktif,
+> tetapi graduation/migration, klaim fee/LP, dan DFS belum diimplementasikan.
+> Uji pada testnet dengan dompet dan aset uji; bukan untuk produksi.
 
 ## Tech stack
 
@@ -12,8 +14,9 @@ menghubungkan wallet, dan belum mengirim transaksi onchain.
 - React 19 / React DOM 19
 - TypeScript 5
 - Tailwind CSS 4
-- Viem 2 dan SDK Ammora `@ammora-protocol/sdk` tersedia di `package.json` untuk
-  integrasi onchain berikutnya (belum dipakai oleh halaman saat ini).
+- SDK Ammora `@ammora-protocol/sdk` 0.4.3: template Config, perencanaan atomic,
+  parse/verifikasi receipt, dan swap ALC
+- Viem 2: koneksi wallet, public client, dan transaksi
 
 ## Persyaratan
 
@@ -48,6 +51,39 @@ Perintah lain:
 | `npm start` | Menjalankan hasil build production |
 | `npm run lint` | Menjalankan ESLint |
 
+## Fitur console (`/launchpad`)
+
+1. **Connect Wallet.** Wallet yang sama harus menjadi Config owner, Creator, dan
+   payer first buy. Console memeriksa Chain ID 91342 dan menolak jaringan lain.
+2. Isi nama token, symbol, metadata URI, supply token, ambang graduasi (WETH),
+   first buy (WETH), minimum token keluar, dan batas waktu. Field
+   partner/liquidity/leftover receiver kosong akan memakai wallet yang terhubung.
+3. Klik **Pratinjau transaksi**. Console membaca template #6 di chain, memverifikasi
+   hash dan status template, lalu menghitung ulang Config dan curve tanpa
+   menandatangani apa pun.
+4. Review status rencana:
+   - `APPROVAL_REQUIRED`: langkah pertama adalah approval WETH. Setelah terkonfirmasi,
+     console memrencanakan ulang transaksi atomic di block baru.
+   - `READY`: Config, token/ALC, dan first buy dijalankan dalam satu transaksi.
+5. Klik **Review & tanda tangan**, lalu konfirmasi di wallet. Console mensimulasikan
+   transaksi sebelum signature dan menunggu receipt.
+6. Receipt diverifikasi sebelum ditampilkan: Config ID/hash, Creator = wallet,
+   executor first buy, penerima = wallet, dan output minimal terpenuhi. Hanya
+   setelah itu alamat token, curve, dan Config ID muncul.
+7. Untuk membeli tambah, masukkan alamat curve (otomatis terisi setelah create),
+   jumlah WETH, dan slippage. Klik **Pratinjau swap** untuk melihat quote dan
+   minimum output, lalu **Execute swap**. Approval dan swap ditangani SDK, dengan
+   verifikasi output di block receipt.
+
+Aturan yang dipaksakan oleh implementasi:
+
+- Chain harus 91342 dan hash template #6 harus tetap sama.
+- Config owner = Creator = payer = penerima first buy.
+- First buy tidak partial fill dan harus punya minimum output positif.
+- Setelah receipt sukses, jangan mengulang pembuatan; gunakan hash untuk rekonsiliasi.
+- Approvals dibatasi dan dicek ulang; ETH untuk gas terpisah dari WETH first buy.
+- Tidak ada private key di aplikasi; signature dilakukan oleh wallet pengguna.
+
 ## Environment variables
 
 Proyek ini **tidak memerlukan environment variable** untuk menjalankan build dan
@@ -58,7 +94,8 @@ jangan pernah mengcommit file tersebut.
 
 Aturan keamanan:
 
-- `.env`, `.env.local`, dan `.env.*.local` diabaikan oleh Git.
+- `.env*` (termasuk `.env.local`, `.env.production`, `.env.development`) diabaikan oleh Git.
+  `.env.example` dan `.env.*.example` boleh ikut dicommit karena berisi placeholder.
 - Template contoh (jika ditambahkan) boleh ikut dicommit karena berisi placeholder,
   bukan nilai asli.
 - Jangan pernah menaruh private key, mnemonic, atau API key di kode, di `README`,
@@ -93,8 +130,9 @@ Cara menambahkan jaringan di MetaMask (atau wallet EVM lain yang mendukung EVM):
 5. Untuk produksi, gunakan RPC komersial (mis. Alchemy, GetBlock) atau RPC sendiri,
    bukan endpoint publik yang rate-limited.
 
-Catatan: wallet GIWA sendiri masih dalam pengembangan. Tombol **Connect Wallet**
-di halaman saat ini hanya menampilkan notifikasi dan belum menyambungkan wallet apa pun.
+Catatan: gunakan tombol **Connect Wallet** di console `/launchpad` untuk
+menyambungkan wallet EVM dan memeriksa Chain ID 91342. Wallet GIWA sendiri masih
+dalam pengembangan, tetapi wallet EVM umum (misalnya MetaMask) dapat digunakan.
 
 ## Deploy ke Vercel
 
@@ -111,10 +149,14 @@ Build production diuji lokal dengan `npm run build` dan berhasil.
 ## Struktur proyek
 
 ```
-src/app/page.tsx      Halaman utama (landing page + form pratinjau)
-src/app/layout.tsx    Layout root dan metadata
-src/app/globals.css   Style global Tailwind
-public/               Aset statis
+src/app/page.tsx              Landing page
+src/app/launchpad/page.tsx    Route console
+src/components/LaunchpadConsole.tsx  UI wallet, create atomic, dan swap ALC
+src/lib/giwa.ts               Chain, deployment, dan registry/template constants
+src/lib/ammora.ts             Derivasi Config, perencanaan atomic, dan verifikasi receipt
+src/app/layout.tsx            Layout root dan metadata
+src/app/globals.css           Style global Tailwind
+public/                       Aset statis
 ```
 
 ## Keamanan dan persiapan push

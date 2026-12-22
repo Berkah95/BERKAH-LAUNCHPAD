@@ -28,6 +28,7 @@ export default function Home() {
           <nav className="hidden gap-8 text-sm text-slate-300 md:flex">
             <a href="#projects" className="hover:text-emerald-300">Explore</a>
             <a href="#how" className="hover:text-emerald-300">How it works</a>
+            <a href="/launchpad" className="hover:text-emerald-300">Launchpad</a>
             <a href="#about" className="hover:text-emerald-300">About</a>
           </nav>
           <button onClick={() => setNotice("Integrasi wallet GIWA akan diaktifkan pada tahap berikutnya.")} className="rounded-full border border-emerald-400/50 px-5 py-2.5 text-sm font-semibold text-emerald-300 hover:bg-emerald-400 hover:text-black">
@@ -52,9 +53,9 @@ export default function Home() {
             <button onClick={() => document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" })} className="rounded-full bg-emerald-400 px-7 py-4 font-bold text-[#071311] transition hover:bg-emerald-300">
               Explore Launchpad ↗
             </button>
-            <button onClick={() => setShowForm(true)} className="rounded-full border border-white/20 px-7 py-4 font-bold hover:border-emerald-400 hover:text-emerald-300">
-              Create a project
-            </button>
+            <a href="/launchpad" className="inline-flex items-center rounded-full border border-white/20 px-7 py-4 font-bold hover:border-emerald-400 hover:text-emerald-300">
+              Create a project ↗
+            </a>
           </div>
           <p className="mt-6 text-xs text-slate-500">GIWA Sepolia Testnet · Experimental environment</p>
         </div>
@@ -129,7 +130,9 @@ export default function Home() {
         <p className="text-xs font-bold tracking-[0.25em] text-emerald-400">READY TO BUILD?</p>
         <h2 className="mx-auto mt-4 max-w-2xl text-4xl font-black md:text-5xl">Every great project starts with an idea.</h2>
         <p className="mx-auto mt-5 max-w-xl leading-7 text-slate-400">Berkah Launchpad is building a simple launch experience for the GIWA ecosystem.</p>
-        <button onClick={() => setShowForm(true)} className="mt-9 rounded-full bg-emerald-400 px-8 py-4 font-bold text-[#071311] hover:bg-emerald-300">Start your project ↗</button>
+        <a href="/launchpad" className="mt-9 inline-flex rounded-full bg-emerald-400 px-8 py-4 font-bold text-[#071311] hover:bg-emerald-300">
+          Start your project ↗
+        </a>
       </section>
 
       <footer className="border-t border-white/10 px-6 py-8">
