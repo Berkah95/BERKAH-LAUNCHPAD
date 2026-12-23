@@ -96,7 +96,7 @@ const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm outline-none placeholder:text-slate-600 focus:border-emerald-400";
+  "w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20";
 
 declare global {
   interface Window {
@@ -550,8 +550,12 @@ export default function LaunchpadConsole() {
   const wrongChain = chainId !== null && chainId !== CHAIN_ID;
 
   return (
-    <main className="min-h-screen bg-[#071311] text-white">
-      <header className="border-b border-white/10 bg-[#071311]/90">
+    <main className="relative min-h-screen overflow-x-hidden bg-ink text-white">
+      <div className="pointer-events-none fixed inset-0 -z-10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_5%,rgba(52,211,153,0.14),transparent_40%),radial-gradient(circle_at_85%_20%,rgba(34,211,238,0.1),transparent_42%)]" />
+        <div className="grid-bg absolute inset-0 opacity-40" />
+      </div>
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#030a08]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
           <div>
             <p className="text-xs font-bold tracking-[0.25em] text-emerald-400">
@@ -600,7 +604,7 @@ export default function LaunchpadConsole() {
         )}
 
         {!account ? (
-          <div className="rounded-2xl border border-white/10 bg-[#10221e] p-8 text-center">
+          <div className="glass-strong p-8 text-center">
             <h2 className="text-xl font-black">Hubungkan dompet untuk mulai</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-400">
               Wallet yang sama harus menjadi Config owner, Creator, dan penerima first buy.
@@ -621,7 +625,7 @@ export default function LaunchpadConsole() {
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <section className="rounded-2xl border border-white/10 bg-[#10221e] p-6">
+            <section className="glass-strong p-6">
               <h2 className="text-xl font-black">Buat token & beli token pertama</h2>
               <p className="mt-2 text-sm leading-6 text-slate-400">
                 Jalankan atomic: buat Config, token + ALC, dan first buy dalam satu transaksi.
@@ -753,7 +757,7 @@ export default function LaunchpadConsole() {
 
             <div className="space-y-6">
               {preview && (
-                <section className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-6">
+                <section className="glass-strong border-emerald-400/25 bg-emerald-400/5 p-6">
                   <h2 className="text-lg font-black">Pratinjau siap ditandatangani</h2>
                   <p className="mt-2 text-sm text-slate-300">
                     Status rencana: <code className="text-emerald-300">{preview.plan.status}</code>
@@ -796,7 +800,7 @@ export default function LaunchpadConsole() {
                 </section>
               )}
 
-              <section className="rounded-2xl border border-white/10 bg-[#10221e] p-6">
+              <section className="glass-strong p-6">
                 <h2 className="text-lg font-black">Hasil pembuatan token</h2>
                 {creation ? (
                   <div className="mt-3 space-y-2 text-sm text-slate-300">
@@ -827,7 +831,7 @@ export default function LaunchpadConsole() {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-white/10 bg-[#10221e] p-6">
+              <section className="glass-strong p-6">
                 <h2 className="text-lg font-black">Beli token tambah</h2>
                 <p className="mt-2 text-sm text-slate-400">
                   Swap WETH → token di ALC pre-graduation (model dbc). Perhatikan quote dan
