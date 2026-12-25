@@ -32,6 +32,13 @@
 
 html.light {
   color-scheme: light;
+  --hero-emerald: 16 185 129;
+  --hero-cyan: 8 145 178;
+  --hero-grid: rgba(15, 23, 42, 0.1);
+  --hero-grid-coarse: rgba(15, 23, 42, 0.055);
+  --hero-curve-opacity: 0.55;
+  --hero-vignette: 244 247 246;
+  --hero-scrim: 244 247 246;
   --color-accent: #10b981;
   --color-canvas: #f4f7f6;
   --color-canvas-2: #e9efeb;
@@ -56,6 +63,13 @@ html.light {
 
 :root {
   color-scheme: dark;
+  --hero-emerald: 52 211 153;
+  --hero-cyan: 34 211 238;
+  --hero-grid: rgba(255, 255, 255, 0.06);
+  --hero-grid-coarse: rgba(255, 255, 255, 0.035);
+  --hero-curve-opacity: 0.8;
+  --hero-vignette: 3 10 8;
+  --hero-scrim: 3 10 8;
 }
 
 * {
@@ -151,18 +165,138 @@ html.light .text-neon {
 
 .hero-grid {
   background-image:
-    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
-  background-size: 72px 72px;
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 5%, transparent 72%);
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 5%, transparent 72%);
+    linear-gradient(to right, var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hero-grid) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 18%, #000 8%, transparent 80%);
+  mask-image: radial-gradient(ellipse 72% 68% at 50% 18%, #000 8%, transparent 80%);
 }
 
-.hero-grid::after {
-  content: "";
+.hero-grid--coarse {
+  background-image:
+    linear-gradient(to right, var(--hero-grid-coarse) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hero-grid-coarse) 1px, transparent 1px);
+  background-size: 288px 288px;
+  opacity: 0.8;
+  -webkit-mask-image: radial-gradient(ellipse 88% 78% at 64% 42%, #000 4%, transparent 84%);
+  mask-image: radial-gradient(ellipse 88% 78% at 64% 42%, #000 4%, transparent 84%);
+}
+
+.hero-curves {
+  opacity: var(--hero-curve-opacity);
+  -webkit-mask-image: radial-gradient(ellipse 92% 82% at 50% 46%, #000 18%, transparent 84%);
+  mask-image: radial-gradient(ellipse 92% 82% at 50% 46%, #000 18%, transparent 84%);
+}
+
+.hero-curves svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-orbit {
+  border: 1px solid rgb(var(--hero-cyan) / 0.22);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 42%, transparent 80%);
+  mask-image: radial-gradient(circle closest-side, #000 42%, transparent 80%);
+}
+
+.hero-orbit--inner {
+  inset: 7%;
+  border-style: dashed;
+  border-color: rgb(var(--hero-emerald) / 0.2);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 30%, transparent 74%);
+  mask-image: radial-gradient(circle closest-side, #000 30%, transparent 74%);
+}
+
+.hero-base {
+  background:
+    radial-gradient(85% 65% at 10% -10%, rgb(var(--hero-emerald) / 0.22), transparent 62%),
+    radial-gradient(75% 60% at 95% 0%, rgb(var(--hero-cyan) / 0.18), transparent 60%),
+    radial-gradient(90% 70% at 50% 118%, rgb(var(--hero-emerald) / 0.16), transparent 68%);
+}
+
+.hero-glow {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.16), transparent 55%);
+  border-radius: 9999px;
+  filter: blur(90px);
+}
+
+.hero-glow--emerald {
+  top: -16rem;
+  left: -14rem;
+  width: 42rem;
+  height: 42rem;
+  background: radial-gradient(circle, rgb(var(--hero-emerald)), transparent 68%);
+  opacity: 0.5;
+}
+
+.hero-glow--cyan {
+  top: -14rem;
+  right: -16rem;
+  width: 40rem;
+  height: 40rem;
+  background: radial-gradient(circle, rgb(var(--hero-cyan)), transparent 68%);
+  opacity: 0.4;
+}
+
+.hero-glow--card {
+  top: 2%;
+  right: -2%;
+  width: 50rem;
+  height: 48rem;
+  background:
+    radial-gradient(42% 42% at 34% 30%, rgb(var(--hero-emerald)), transparent 72%),
+    radial-gradient(40% 40% at 74% 74%, rgb(var(--hero-cyan)), transparent 74%);
+  opacity: 0.55;
+}
+
+.hero-vignette {
+  background: radial-gradient(
+    120% 90% at 50% 40%,
+    transparent 55%,
+    rgb(var(--hero-vignette) / 0.5) 100%
+  );
+}
+
+.hero-fade {
+  background: linear-gradient(to bottom, transparent 0%, transparent 55%, var(--color-canvas) 100%);
+}
+
+.hero-scrim {
+  background: radial-gradient(
+    ellipse 52% 82% at 20% 46%,
+    rgb(var(--hero-scrim) / 0.55),
+    transparent 74%
+  );
+}
+
+.hero-card-glow {
+  background:
+    radial-gradient(45% 45% at 32% 28%, rgb(var(--hero-emerald)), transparent 72%),
+    radial-gradient(42% 42% at 74% 74%, rgb(var(--hero-cyan)), transparent 74%);
+  filter: blur(34px);
+  opacity: 0.55;
+}
+
+html.light .hero-glow--emerald {
+  opacity: 0.22;
+}
+
+html.light .hero-glow--cyan {
+  opacity: 0.18;
+}
+
+html.light .hero-glow--card,
+html.light .hero-card-glow {
+  opacity: 0.3;
+}
+
+html.light .hero-orbit {
+  border-color: rgb(var(--hero-cyan) / 0.14);
+}
+
+html.light .hero-orbit--inner {
+  border-color: rgb(var(--hero-emerald) / 0.14);
 }
 
 @keyframes float {

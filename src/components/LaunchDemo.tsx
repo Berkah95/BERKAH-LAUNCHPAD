@@ -96,7 +96,7 @@ export default function LaunchDemo() {
 
   return (
     <div className="relative">
-      <div className="absolute -inset-6 rounded-[2.5rem] bg-[radial-gradient(circle_at_30%_20%,rgba(52,211,153,0.22),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(34,211,238,0.16),transparent_55%)] blur-2xl" />
+      <div aria-hidden="true" className="hero-card-glow absolute -inset-8 rounded-[2.5rem]" />
       <div className="relative glass-strong overflow-hidden rounded-[2rem] shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)]">
         <div className="h-1 w-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-emerald-400" />
         <div className="p-5 sm:p-7">

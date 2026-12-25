@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 import LandingHeader from "@/components/LandingHeader";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import LaunchDemo from "@/components/LaunchDemo";
 import NetworkTag from "@/components/NetworkTag";
 import ProjectCard from "@/components/ProjectCard";
@@ -186,91 +187,86 @@ export default function Home() {
 
   return (
     <main id="top" className="relative min-h-screen overflow-x-hidden bg-canvas text-foreground">
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(52,211,153,0.2),transparent_42%),radial-gradient(circle_at_85%_0%,rgba(45,212,191,0.18),transparent_38%),radial-gradient(circle_at_50%_110%,rgba(16,185,129,0.14),transparent_50%)]" />
-        <div className="absolute -left-32 top-[-10%] h-[32rem] w-[32rem] rounded-full bg-emerald-400/15 blur-3xl animate-drift" />
-        <div className="absolute -right-24 top-[5%] h-[26rem] w-[26rem] rounded-full bg-cyan-400/15 blur-3xl animate-drift [animation-delay:-8s]" />
-        <div className="absolute bottom-[-15%] left-[35%] h-[24rem] w-[24rem] rounded-full bg-teal-400/10 blur-3xl" />
-        <div className="hero-grid absolute inset-0 opacity-80" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_0%,var(--color-canvas)_55%,var(--color-canvas)_100%)]" />
-      </div>
+      <div className="relative isolate">
+        <HeroBackdrop />
 
-      <LandingHeader
-        account={account}
-        onConnect={connectWallet}
-        onDisconnect={disconnect}
-      />
+        <LandingHeader
+          account={account}
+          onConnect={connectWallet}
+          onDisconnect={disconnect}
+        />
 
-      <section className="relative mx-auto max-w-7xl px-5 pb-16 pt-24 sm:px-6 lg:pb-24 lg:pt-32">
-        <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr]">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-foreground">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-              </span>
-              {t("hero.badge")}
+        <section className="relative mx-auto max-w-7xl px-5 pb-16 pt-24 sm:px-6 lg:pb-24 lg:pt-32">
+          <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr]">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-foreground">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
+                </span>
+                {t("hero.badge")}
+              </div>
+
+              <h1 className="mt-6 text-[2.6rem] font-black leading-[1.04] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+                {t("hero.title.1")}
+                <br />
+                {t("hero.title.2")}
+                <br />
+                <span className="text-neon">{t("hero.title.3")}</span>
+              </h1>
+
+              <p className="mt-6 max-w-xl text-base leading-8 text-foreground-muted sm:text-lg">
+                {t("hero.body")}
+              </p>
+
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    document.getElementById("proyek")?.scrollIntoView({ behavior: "smooth" })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-black text-ink transition hover:brightness-105"
+                >
+                  {t("hero.cta.explore")}
+                  <Icon name="arrow" className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreview(null);
+                    setCreateOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-panel px-6 py-3.5 text-sm font-bold text-foreground backdrop-blur transition hover:border-accent/60 hover:text-accent-foreground"
+                >
+                  {t("hero.cta.create")}
+                  <Icon name="spark" className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-foreground-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="zap" className="h-3.5 w-3.5 text-accent-foreground" />
+                  {t("hero.trust.atomic")}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="lock" className="h-3.5 w-3.5 text-accent-foreground" />
+                  {t("hero.trust.wallet")}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="shield" className="h-3.5 w-3.5 text-accent-foreground" />
+                  {t("hero.trust.noKey")}
+                </span>
+              </div>
+
+              <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground-dim">
+                GIWA Sepolia · Chain ID 91342 · Prototype testnet
+              </p>
             </div>
 
-            <h1 className="mt-6 text-[2.6rem] font-black leading-[1.04] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-              {t("hero.title.1")}
-              <br />
-              {t("hero.title.2")}
-              <br />
-              <span className="text-neon">{t("hero.title.3")}</span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-base leading-8 text-foreground-muted sm:text-lg">
-              {t("hero.body")}
-            </p>
-
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  document.getElementById("proyek")?.scrollIntoView({ behavior: "smooth" })
-                }
-                className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-black text-ink transition hover:brightness-105"
-              >
-                {t("hero.cta.explore")}
-                <Icon name="arrow" className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPreview(null);
-                  setCreateOpen(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-panel px-6 py-3.5 text-sm font-bold text-foreground backdrop-blur transition hover:border-accent/60 hover:text-accent-foreground"
-              >
-                {t("hero.cta.create")}
-                <Icon name="spark" className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-foreground-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="zap" className="h-3.5 w-3.5 text-accent-foreground" />
-                {t("hero.trust.atomic")}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="lock" className="h-3.5 w-3.5 text-accent-foreground" />
-                {t("hero.trust.wallet")}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="shield" className="h-3.5 w-3.5 text-accent-foreground" />
-                {t("hero.trust.noKey")}
-              </span>
-            </div>
-
-            <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-foreground-dim">
-              GIWA Sepolia · Chain ID 91342 · Prototype testnet
-            </p>
+            <LaunchDemo />
           </div>
-
-          <LaunchDemo />
-        </div>
-      </section>
+        </section>
+      </div>
 
       <StatsBar />
 
