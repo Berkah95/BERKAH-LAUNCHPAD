@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
+import BrandLink from "@/components/BrandLink";
 import LandingHeader from "@/components/LandingHeader";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import LaunchDemo from "@/components/LaunchDemo";
@@ -186,7 +187,7 @@ export default function Home() {
   ];
 
   return (
-    <main id="top" className="relative min-h-screen overflow-x-hidden bg-canvas text-foreground">
+    <main id="top" className="relative min-h-screen overflow-x-clip bg-canvas text-foreground">
       <div className="relative isolate">
         <HeroBackdrop />
 
@@ -574,7 +575,13 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-2.5">
-              <BrandMark className="h-9 w-9 drop-shadow-[0_0_18px_rgba(52,211,153,0.35)]" />
+              <BrandLink
+                href="/"
+                ariaLabel={t("common.home")}
+                className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              >
+                <BrandMark className="h-9 w-9 drop-shadow-[0_0_18px_rgba(52,211,153,0.35)]" />
+              </BrandLink>
               <span className="text-sm font-black tracking-tight text-foreground">
                 BERKAH<span className="text-accent">.</span> LAUNCHPAD
               </span>

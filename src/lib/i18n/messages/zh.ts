@@ -12,6 +12,7 @@ export const zh = {
   "common.connect": "连接钱包",
   "common.disconnect": "断开连接",
   "common.wallet": "钱包",
+  "common.home": "首页",
   "common.detail": "详情",
   "common.close": "关闭",
   "common.viewAll": "查看全部",

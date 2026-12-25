@@ -10,6 +10,7 @@ export const en = {
   "common.connect": "Connect Wallet",
   "common.disconnect": "Disconnect",
   "common.wallet": "Wallet",
+  "common.home": "Home",
   "common.detail": "Details",
   "common.close": "Close",
   "common.viewAll": "View all",

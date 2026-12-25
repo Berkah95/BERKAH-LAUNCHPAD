@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
+import BrandLink from "@/components/BrandLink";
 import { LanguageSwitcher, ThemeToggle } from "@/components/Controls";
 import { useSettings } from "@/lib/i18n";
 
@@ -50,12 +51,16 @@ export default function LandingHeader({
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-[var(--color-header)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-6">
-        <a href="#top" className="flex items-center gap-2.5">
+        <BrandLink
+          href="/"
+          ariaLabel={t("common.home")}
+          className="flex items-center gap-2.5 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        >
           <BrandMark className="h-9 w-9 drop-shadow-[0_0_18px_rgba(52,211,153,0.35)]" />
           <span className="hidden text-lg font-black tracking-tight text-foreground min-[380px]:inline">
             BERKAH<span className="text-accent">.</span>
           </span>
-        </a>
+        </BrandLink>
 
         <nav className="hidden items-center gap-7 text-sm text-foreground-muted md:flex">
           {links.map((link) => (

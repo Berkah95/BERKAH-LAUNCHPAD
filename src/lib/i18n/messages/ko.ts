@@ -12,6 +12,7 @@ export const ko = {
   "common.connect": "지갑 연결",
   "common.disconnect": "연결 해제",
   "common.wallet": "지갑",
+  "common.home": "홈",
   "common.detail": "자세히",
   "common.close": "닫기",
   "common.viewAll": "모두 보기",

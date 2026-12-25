@@ -1,6 +1,7 @@
 "use client";
 
 import BrandMark from "@/components/BrandMark";
+import BrandLink from "@/components/BrandLink";
 import { LanguageSwitcher, ThemeToggle } from "@/components/Controls";
 import { useSettings } from "@/lib/i18n";
 
@@ -23,7 +24,13 @@ export default function ConsoleHeader({
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <BrandMark className="h-8 w-8" />
+            <BrandLink
+              href="/"
+              ariaLabel={t("common.home")}
+              className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            >
+              <BrandMark className="h-8 w-8" />
+            </BrandLink>
             <p className="text-xs font-bold tracking-[0.25em] text-accent-foreground">
               {t("console.brand")}
             </p>

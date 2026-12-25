@@ -12,6 +12,7 @@ export const id = {
   "common.connect": "Hubungkan dompet",
   "common.disconnect": "Putuskan koneksi",
   "common.wallet": "Dompet",
+  "common.home": "Beranda",
   "common.detail": "Detail",
   "common.close": "Tutup",
   "common.viewAll": "Lihat semua",
