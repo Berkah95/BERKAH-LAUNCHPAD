@@ -5,8 +5,53 @@
   --color-ink-2: #061411;
   --color-neon: #34d399;
   --color-cyan-neon: #22d3ee;
+
+  --color-accent: #34d399;
+  --color-canvas: #030a08;
+  --color-canvas-2: #061411;
+  --color-foreground: #f8fafc;
+  --color-foreground-muted: #c3ced9;
+  --color-foreground-faint: #94a7b8;
+  --color-foreground-dim: #8296a8;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-strong: rgba(255, 255, 255, 0.2);
+  --color-panel: rgba(255, 255, 255, 0.045);
+  --color-panel-solid: rgba(5, 18, 14, 0.82);
+  --color-subtle: rgba(0, 0, 0, 0.28);
+  --color-track: rgba(255, 255, 255, 0.1);
+  --color-accent-foreground: #6ee7b7;
+  --color-accent-foreground-2: #67e8f9;
+  --color-up: #6ee7b7;
+  --color-down: #fda4af;
+  --color-warning: #fcd34d;
+  --color-grid: rgba(255, 255, 255, 0.055);
+  --color-header: rgba(3, 10, 8, 0.78);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+html.light {
+  color-scheme: light;
+  --color-accent: #10b981;
+  --color-canvas: #f4f7f6;
+  --color-canvas-2: #e9efeb;
+  --color-foreground: #0b1220;
+  --color-foreground-muted: #334155;
+  --color-foreground-faint: #46586b;
+  --color-foreground-dim: #51616f;
+  --color-line: rgba(15, 23, 42, 0.12);
+  --color-line-strong: rgba(15, 23, 42, 0.24);
+  --color-panel: rgba(15, 23, 42, 0.035);
+  --color-panel-solid: rgba(255, 255, 255, 0.94);
+  --color-subtle: rgba(15, 23, 42, 0.06);
+  --color-track: rgba(15, 23, 42, 0.1);
+  --color-accent-foreground: #047857;
+  --color-accent-foreground-2: #0e7490;
+  --color-up: #047857;
+  --color-down: #be123c;
+  --color-warning: #b45309;
+  --color-grid: rgba(15, 23, 42, 0.09);
+  --color-header: rgba(255, 255, 255, 0.82);
 }
 
 :root {
@@ -17,15 +62,21 @@
   border-color: rgba(255, 255, 255, 0.1);
 }
 
+html.light * {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
 html {
   scroll-behavior: smooth;
+  background-color: var(--color-canvas);
 }
 
 body {
   min-width: 320px;
-  background: #030a08;
-  color: #f8fafc;
+  background: var(--color-canvas);
+  color: var(--color-foreground);
   font-family: var(--font-geist-sans), "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 ::selection {
@@ -39,12 +90,12 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #030a08;
+  background: var(--color-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
   background: rgba(52, 211, 153, 0.25);
-  border: 2px solid #030a08;
+  border: 2px solid var(--color-canvas);
   border-radius: 999px;
 }
 
@@ -54,21 +105,21 @@ body {
 
 /* Glass surfaces used across the landing page. */
 .glass {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
 }
 
 .glass-strong {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(5, 18, 14, 0.72);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-panel-solid);
   -webkit-backdrop-filter: blur(28px);
   backdrop-filter: blur(28px);
 }
 
 .glass:hover {
-  border-color: rgba(52, 211, 153, 0.32);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .text-neon {
@@ -78,13 +129,33 @@ body {
   color: transparent;
 }
 
+html.light .text-neon {
+  background: linear-gradient(100deg, #047857 0%, #0d9488 45%, #0e7490 100%);
+}
+
 .grid-bg {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
   background-size: 64px 64px;
   -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 78%);
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 78%);
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 5%, transparent 72%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 5%, transparent 72%);
+}
+
+.hero-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.16), transparent 55%);
 }
 
 @keyframes float {

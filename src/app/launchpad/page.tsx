@@ -4,7 +4,7 @@ import LaunchpadConsole from "@/components/LaunchpadConsole";
 export const metadata: Metadata = {
   title: "Launchpad Console | Berkah Launchpad",
   description:
-    "Buat token dan beli token pertama di GIWA Sepolia (Chain ID 91342) dengan alur atomic Ammora.",
+    "Create a token and buy the first token on GIWA Sepolia (Chain ID 91342) with the atomic Ammora flow.",
 };
 
 export default function LaunchpadPage() {

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SettingsProvider } from "@/lib/i18n";
+
+const themeScript = `(function(){try{var t=window.localStorage.getItem("berkah-launchpad:theme");if(t==="light"){document.documentElement.classList.add("light");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,16 +17,23 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Berkah Launchpad",
-  description: "Landing page dan prototip launchpad komunitas untuk ekosistem GIWA.",
+  description:
+    "All-in-one launchpad and DEX for community projects on GIWA Sepolia. Create tokens, secure liquidity, and swap assets.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="id"
+      lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="min-h-full flex flex-col">
+        <SettingsProvider>{children}</SettingsProvider>
+      </body>
     </html>
   );
 }

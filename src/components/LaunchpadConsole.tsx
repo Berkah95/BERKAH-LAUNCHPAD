@@ -34,6 +34,8 @@ import {
   type ActiveTemplateCache,
   type TemplateConfig,
 } from "@/lib/ammora";
+import ConsoleHeader from "@/components/ConsoleHeader";
+import { useSettings } from "@/lib/i18n";
 
 type BuyPreview = Awaited<ReturnType<AmmoraSwapClient["prepareExactIn"]>>;
 
@@ -96,7 +98,7 @@ const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20";
+  "w-full rounded-xl border border-line bg-subtle px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-foreground-dim focus:border-accent focus:ring-2 focus:ring-accent/20";
 
 declare global {
   interface Window {
@@ -109,6 +111,7 @@ declare global {
 }
 
 export default function LaunchpadConsole() {
+  const { t } = useSettings();
   const [account, setAccount] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -137,8 +140,6 @@ export default function LaunchpadConsole() {
     templateMatchesReviewedPolicy: boolean;
   } | null>(null);
 
-  // Resolved once per session: the registry scan is read-only but costly on
-  // the public RPC, and the template id is stable for the lifetime of the page.
   const templateRef = useRef<{
     template: TemplateConfig;
     templateId: bigint;
@@ -187,12 +188,26 @@ export default function LaunchpadConsole() {
     };
   }, []);
 
-  function update(field: "name" | "symbol" | "metadataURI" | "saleSupply" | "threshold" | "firstBuy" | "minOut" | "minutes" | "partner" | "liquidity" | "leftover", value: string) {
+  function update(
+    field:
+      | "name"
+      | "symbol"
+      | "metadataURI"
+      | "saleSupply"
+      | "threshold"
+      | "firstBuy"
+      | "minOut"
+      | "minutes"
+      | "partner"
+      | "liquidity"
+      | "leftover",
+    value: string,
+  ) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
   async function ensureChain() {
-    if (!window.ethereum) throw new Error("Dompet tidak terdeteksi.");
+    if (!window.ethereum) throw new Error(t("error.walletMissing"));
     const current = Number(await window.ethereum.request({ method: "eth_chainId" }));
     if (current === CHAIN_ID) return;
     try {
@@ -202,12 +217,12 @@ export default function LaunchpadConsole() {
       });
       setChainId(CHAIN_ID);
     } catch {
-      throw new Error("Ganti jaringan di dompet ke GIWA Sepolia (Chain ID 91342).");
+      throw new Error(t("error.switchChain"));
     }
   }
 
   function makeClients(walletAddress: Address): { wallet: WalletClient; publicClient: PublicClient } {
-    if (!window.ethereum) throw new Error("Dompet tidak terdeteksi.");
+    if (!window.ethereum) throw new Error(t("error.walletMissing"));
     return {
       wallet: createWalletClient({
         chain: giwaSepolia,
@@ -222,7 +237,7 @@ export default function LaunchpadConsole() {
     setError("");
     setNotice("");
     try {
-      if (!window.ethereum) throw new Error("Dompet Ethereum tidak ditemukan.");
+      if (!window.ethereum) throw new Error(t("error.walletNotFound"));
       const accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
       const rawChain = (await window.ethereum.request({ method: "eth_chainId" })) as string;
       setAccount(accounts[0] ?? null);
@@ -235,7 +250,7 @@ export default function LaunchpadConsole() {
           });
           setChainId(CHAIN_ID);
         } catch {
-          setError("Pilih GIWA Sepolia (Chain ID 91342) di dompet terlebih dahulu.");
+          setError(t("error.chainNotSelected"));
         }
       }
     } catch (cause) {
@@ -248,19 +263,19 @@ export default function LaunchpadConsole() {
     setNotice("");
     setPreview(null);
     if (!account) {
-      setError("Connect wallet dulu.");
+      setError(t("error.connectWallet"));
       return;
     }
     if (!form.name.trim() || !form.symbol.trim() || !form.metadataURI.trim()) {
-      setError("Isi nama token, symbol, dan metadata URI.");
+      setError(t("error.fillRequired"));
       return;
     }
     if (Number(form.minutes) <= 0) {
-      setError("Batas waktu harus lebih dari 0 menit.");
+      setError(t("error.deadline"));
       return;
     }
 
-    setBusy("Mencari template aktif di factory GIWA...");
+    setBusy(t("console.create.processing"));
     try {
       await ensureChain();
       const publicClient = getPublicClient();
@@ -314,7 +329,7 @@ export default function LaunchpadConsole() {
       const minimumBaseRaw = parseUnits(form.minOut, decimals);
 
       if (saleSupplyRaw <= 0n || thresholdRaw <= 0n || quoteRaw <= 0n || minimumBaseRaw <= 0n) {
-        throw new Error("Semua nilai angka harus positif.");
+        throw new Error(t("error.positiveNumbers"));
       }
 
       const feeData = await publicClient.getGasPrice();
@@ -340,7 +355,7 @@ export default function LaunchpadConsole() {
         maxFeePerGasWei,
       };
 
-      setBusy("Membuat rencana... (belum menandatangani)");
+      setBusy(t("console.create.processing"));
       const result = await planAtomicCreation(publicClient, input, resolved.template);
       setPreview({
         input,
@@ -349,7 +364,7 @@ export default function LaunchpadConsole() {
         templateId: resolved.templateId,
         templateMatchesReviewedPolicy: resolved.matchesReviewedPolicy,
       });
-      setNotice("Pratinjau dibuat. Tidak ada transaksi yang ditandatangani.");
+      setNotice(t("console.notice.preview"));
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -364,7 +379,6 @@ export default function LaunchpadConsole() {
     plan: AtomicPlan,
   ) {
     const transaction = plan.transaction;
-    // Simulate the exact request before asking the wallet to sign.
     await publicClient.call({
       account: walletAddress,
       to: transaction.to,
@@ -384,7 +398,7 @@ export default function LaunchpadConsole() {
     if (!preview || !account) return;
     setError("");
     setNotice("");
-    setBusy("Menyiapkan transaksi...");
+    setBusy(t("console.create.processing"));
     try {
       const walletAddress = getAddress(account) as Address;
       const { wallet, publicClient } = makeClients(walletAddress);
@@ -392,32 +406,27 @@ export default function LaunchpadConsole() {
       let hash: `0x${string}`;
 
       if (currentPlan.status === "APPROVAL_REQUIRED") {
-        setBusy("Langkah 1/2: approval WETH...");
+        setBusy(t("console.create.processing"));
         hash = await sendPlan(wallet, publicClient, walletAddress, currentPlan);
         const approvalReceipt = await publicClient.waitForTransactionReceipt({ hash });
         if (approvalReceipt.status !== "success") {
-          throw new Error("Approval WETH gagal atau direvert.");
+          throw new Error(t("error.approvalFailed"));
         }
 
-        setBusy("Langkah 2/2: merencanakan ulang di block baru...");
+        setBusy(t("console.create.processing"));
         const fresh = await planAtomicCreation(
           publicClient,
           preview.input,
           templateRef.current?.template,
         );
         if (fresh.plan.status !== "READY") {
-          throw new Error("Setelah approval, rencana belum READY. Pratinjau ulang.");
+          throw new Error(t("error.planNotReady"));
         }
         currentPlan = fresh.plan;
       }
 
-      setBusy("Menandatangani dan mengirim transaksi atomic...");
-      hash = await sendPlan(
-        wallet,
-        publicClient,
-        walletAddress,
-        currentPlan,
-      );
+      setBusy(t("console.create.processing"));
+      hash = await sendPlan(wallet, publicClient, walletAddress, currentPlan);
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       const details = parseAtomicReceipt(
         receipt,
@@ -429,7 +438,7 @@ export default function LaunchpadConsole() {
       setCreation(details);
       setBuyCurve(details.curve);
       setPreview(null);
-      setNotice("Token dibuat dan pembelian pertama berhasil. Simpan hash transaksi untuk rekonsiliasi.");
+      setNotice(t("console.notice.created"));
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -443,20 +452,20 @@ export default function LaunchpadConsole() {
     setBuyResult(null);
     setBuyPreview(null);
     if (!account) {
-      setError("Connect wallet dulu.");
+      setError(t("error.connectWallet"));
       return;
     }
     const curve = buyCurve || creation?.curve;
     if (!curve || !isAddress(curve)) {
-      setError("Masukkan alamat curve terlebih dahulu (atau buat token di sini).");
+      setError(t("error.curveRequired"));
       return;
     }
     if (Number(buySlippage) <= 0) {
-      setError("Slippage harus lebih dari 0.");
+      setError(t("error.slippage"));
       return;
     }
 
-    setBusy("Mengambil quote...");
+    setBusy(t("console.create.processing"));
     try {
       await ensureChain();
       const walletAddress = getAddress(account) as Address;
@@ -481,7 +490,7 @@ export default function LaunchpadConsole() {
         functionName: "decimals",
       });
       setBuyPreview({ prepared, outDecimals });
-      setNotice("Quote siap. Belum ada transaksi yang ditandatangani.");
+      setNotice(t("console.notice.quote"));
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -493,38 +502,16 @@ export default function LaunchpadConsole() {
     if (!buyPreview || !account) return;
     setError("");
     setNotice("");
-    setBusy("Menyiapkan swap...");
+    setBusy(t("console.create.processing"));
     try {
       const walletAddress = getAddress(account) as Address;
       const { wallet, publicClient } = makeClients(walletAddress);
-      setBusy("Menandatangani / mengapproval...");
+      setBusy(t("console.create.processing"));
       const result = await buyPreview.prepared.execute(wallet, {
         sendApprovals: true,
         exactApproval: true,
-        onStatus: (status) => {
-          switch (status.type) {
-            case "quote-refreshed":
-              setBusy("Menyegarkan quote...");
-              break;
-            case "approval-requested":
-              setBusy("Browser meminta approval token...");
-              break;
-            case "approval-submitted":
-              setBusy("Approval terkirim...");
-              break;
-            case "approval-confirmed":
-              setBusy("Approval terkonfirmasi...");
-              break;
-            case "swap-requested":
-              setBusy("Menyiapkan swap...");
-              break;
-            case "swap-submitted":
-              setBusy("Swap terkirim...");
-              break;
-            case "swap-confirmed":
-              setBusy("Swap terkonfirmasi...");
-              break;
-          }
+        onStatus: () => {
+          setBusy(t("console.create.processing"));
         },
       });
       const outDecimals = await publicClient.readContract({
@@ -539,7 +526,7 @@ export default function LaunchpadConsole() {
         outDecimals,
       });
       setBuyPreview(null);
-      setNotice("Swap selesai dan output diverifikasi pada block receipt.");
+      setNotice(t("console.notice.swapped"));
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -550,102 +537,70 @@ export default function LaunchpadConsole() {
   const wrongChain = chainId !== null && chainId !== CHAIN_ID;
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-ink text-white">
+    <main className="relative min-h-screen overflow-x-hidden bg-canvas text-foreground">
       <div className="pointer-events-none fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_5%,rgba(52,211,153,0.14),transparent_40%),radial-gradient(circle_at_85%_20%,rgba(34,211,238,0.1),transparent_42%)]" />
         <div className="grid-bg absolute inset-0 opacity-40" />
       </div>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#030a08]/75 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-          <div>
-            <p className="text-xs font-bold tracking-[0.25em] text-emerald-400">
-              BERKAH LAUNCHPAD
-            </p>
-            <h1 className="text-2xl font-black">Console token & trading</h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-full border border-emerald-400/30 px-3 py-1.5 text-xs text-emerald-300">
-              GIWA Sepolia · 91342
-            </span>
-            {account ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setAccount(null);
-                  setChainId(null);
-                }}
-                className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300"
-              >
-                {short(account)} · Disconnect
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={connect}
-                className="rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-bold text-[#071311] hover:bg-emerald-300"
-              >
-                Connect Wallet
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+
+      <ConsoleHeader
+        account={account}
+        onConnect={connect}
+        onDisconnect={() => {
+          setAccount(null);
+          setChainId(null);
+          setNotice(t("console.notice.disconnected"));
+        }}
+      />
 
       <div className="mx-auto max-w-6xl px-6 py-8">
         {error && (
-          <div role="alert" className="mb-5 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100">
+          <div role="alert" className="mb-5 rounded-2xl border border-down/30 bg-down/10 p-4 text-sm text-down">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mb-5 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-100">
+          <div role="status" className="mb-5 rounded-2xl border border-accent/30 bg-accent/10 p-4 text-sm text-accent-foreground">
             {notice}
           </div>
         )}
 
         {!account ? (
           <div className="glass-strong p-8 text-center">
-            <h2 className="text-xl font-black">Hubungkan dompet untuk mulai</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-400">
-              Wallet yang sama harus menjadi Config owner, Creator, dan penerima first buy.
-              Buat token dan beli token pertama hanya setelah pratinjau di-review.
+            <h2 className="text-xl font-black text-foreground">{t("console.walletPrompt.title")}</h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-foreground-muted">
+              {t("console.walletPrompt.body")}
             </p>
             <button
               type="button"
               onClick={connect}
-              className="mt-6 rounded-full bg-emerald-400 px-7 py-3 font-bold text-[#071311] hover:bg-emerald-300"
+              className="mt-6 rounded-full bg-accent px-7 py-3 font-bold text-ink transition hover:brightness-105"
             >
-              Connect Wallet
+              {t("common.connect")}
             </button>
           </div>
         ) : wrongChain ? (
-          <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-6 text-sm text-amber-100">
-            Dompet berada di network lain. Pilih GIWA Sepolia (Chain ID 91342) di dompet,
-            lalu muat ulang halaman ini.
+          <div className="rounded-2xl border border-warning/30 bg-warning/10 p-6 text-sm text-warning">
+            {t("console.wrongChain.body")}
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <section className="glass-strong p-6">
-              <h2 className="text-xl font-black">Buat token & beli token pertama</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
-                Jalankan atomic: buat Config, token + ALC, dan first buy dalam satu transaksi.
-                Config owner, Creator, dan payer harus wallet yang sama. First buy memakai WETH.
-                Desimal token diambil dari template aktif di registry config factory GIWA
-                (preferensi kebijakan template reviewed #6); supply diparse dengan desimal itu.
-              </p>
+              <h2 className="text-xl font-black text-foreground">{t("console.create.title")}</h2>
+              <p className="mt-2 text-sm leading-6 text-foreground-muted">{t("console.create.body")}</p>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-semibold">
-                  Nama token
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.name")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.name}
                     onChange={(event) => update("name", event.target.value)}
-                    placeholder="Contoh: Berkah Token"
+                    placeholder="Berkah Token"
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Symbol
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.symbol")}
                   <input
                     className={`${inputClass} mt-2 uppercase`}
                     value={form.symbol}
@@ -654,8 +609,8 @@ export default function LaunchpadConsole() {
                     placeholder="BRK"
                   />
                 </label>
-                <label className="block text-sm font-semibold sm:col-span-2">
-                  Metadata URI
+                <label className="block text-sm font-semibold sm:col-span-2 text-foreground">
+                  {t("console.field.metadataUri")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.metadataURI}
@@ -663,8 +618,8 @@ export default function LaunchpadConsole() {
                     placeholder="ipfs://... atau https://..."
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Supply token
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.saleSupply")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.saleSupply}
@@ -672,8 +627,8 @@ export default function LaunchpadConsole() {
                     inputMode="decimal"
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Ambang graduasi (WETH)
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.threshold")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.threshold}
@@ -681,8 +636,8 @@ export default function LaunchpadConsole() {
                     inputMode="decimal"
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  First buy (WETH)
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.firstBuy")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.firstBuy}
@@ -690,8 +645,8 @@ export default function LaunchpadConsole() {
                     inputMode="decimal"
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Minimum token keluar
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.minOut")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.minOut}
@@ -699,8 +654,8 @@ export default function LaunchpadConsole() {
                     inputMode="decimal"
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Batas waktu (menit)
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.minutes")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.minutes}
@@ -711,8 +666,8 @@ export default function LaunchpadConsole() {
               </div>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
-                <label className="block text-sm font-semibold">
-                  Partner fee recipient
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.partner")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.partner}
@@ -720,8 +675,8 @@ export default function LaunchpadConsole() {
                     placeholder="0x..."
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Liquidity partner
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.liquidity")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.liquidity}
@@ -729,8 +684,8 @@ export default function LaunchpadConsole() {
                     placeholder="0x..."
                   />
                 </label>
-                <label className="block text-sm font-semibold">
-                  Leftover receiver
+                <label className="block text-sm font-semibold text-foreground">
+                  {t("console.field.leftover")}
                   <input
                     className={`${inputClass} mt-2`}
                     value={form.leftover}
@@ -740,107 +695,123 @@ export default function LaunchpadConsole() {
                 </label>
               </div>
 
-              <p className="mt-4 text-xs leading-5 text-slate-500">
-                Config owner (wajib = wallet terhubung): {account}. Biarkan field
-                recipient kosong untuk memakai wallet yang terhubung.
+              <p className="mt-4 text-xs leading-5 text-foreground-dim">
+                {t("console.field.note", { account })}
               </p>
 
               <button
                 type="button"
                 onClick={handlePreview}
                 disabled={!account || Boolean(busy)}
-                className="mt-5 w-full rounded-full bg-emerald-400 px-6 py-3 font-bold text-[#071311] hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-5 w-full rounded-full bg-accent px-6 py-3 font-bold text-ink transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy ? "Memproses..." : "Pratinjau transaksi"}
+                {busy ? t("console.create.processing") : t("console.create.submit")}
               </button>
             </section>
 
             <div className="space-y-6">
               {preview && (
-                <section className="glass-strong border-emerald-400/25 bg-emerald-400/5 p-6">
-                  <h2 className="text-lg font-black">Pratinjau siap ditandatangani</h2>
-                  <p className="mt-2 text-sm text-slate-300">
-                    Status rencana: <code className="text-emerald-300">{preview.plan.status}</code>
+                <section className="glass-strong border-accent/25 bg-accent/5 p-6">
+                  <h2 className="text-lg font-black text-foreground">{t("console.preview.title")}</h2>
+                  <p className="mt-2 text-sm text-foreground-muted">
+                    {t("console.preview.planStatus", { status: preview.plan.status })}
                   </p>
-                  <p className="mt-2 text-xs text-slate-400">
-                    Template aktif: #{preview.templateId.toString()}
-                    {preview.templateMatchesReviewedPolicy
-                      ? " — kebijakan sesuai template reviewed"
-                      : " — fallback aktif (kebijakan reviewed tidak tersedia)"}
+                  <p className="mt-2 text-xs text-foreground-faint">
+                    {t("console.preview.template", {
+                      id: preview.templateId.toString(),
+                      policy: preview.templateMatchesReviewedPolicy
+                        ? t("console.preview.policyOk")
+                        : t("console.preview.policyFallback"),
+                    })}
                   </p>
                   {!preview.templateMatchesReviewedPolicy && (
-                    <p className="mt-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-xs text-amber-100">
-                      Template reviewed #6 masih non-aktif dan tidak ada template dengan kebijakan yang
-                      sama yang aktif. Rencana memakai template aktif terpilih; periksa fee/parameter
-                      sebelum menandatangani.
+                    <p className="mt-2 rounded-lg border border-warning/30 bg-warning/10 p-2 text-xs text-warning">
+                      {t("console.preview.fallbackBody")}
                     </p>
                   )}
                   {preview.plan.status === "APPROVAL_REQUIRED" ? (
-                    <p className="mt-2 text-sm text-slate-300">
-                      Langkah pertama adalah approval WETH. Setelah terkonfirmasi, SDK akan
-                      merencanakan ulang transaksi atomic di block baru.
+                    <p className="mt-2 text-sm text-foreground-muted">
+                      {t("console.preview.approvalStep")}
                     </p>
                   ) : (
-                    <p className="mt-2 text-sm text-slate-300">
-                      Transaksi atomic mencakup Config, token/ALC, dan first buy.
+                    <p className="mt-2 text-sm text-foreground-muted">
+                      {t("console.preview.atomicStep")}
                     </p>
                   )}
-                  <p className="mt-3 break-all text-xs text-slate-400">
-                    Review hash:{" "}
+                  <p className="mt-3 break-all text-xs text-foreground-faint">
+                    {t("console.preview.reviewHash")}{" "}
                     {String((preview.plan as { reviewHash?: string }).reviewHash ?? "—")}
                   </p>
                   <button
                     type="button"
                     onClick={handleExecuteCreate}
                     disabled={Boolean(busy)}
-                    className="mt-4 w-full rounded-full bg-emerald-400 px-6 py-3 font-bold text-[#071311] hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-4 w-full rounded-full bg-accent px-6 py-3 font-bold text-ink transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {busy ? "Memproses..." : "Review & tanda tangan"}
+                    {busy ? t("console.create.processing") : t("console.preview.execute")}
                   </button>
                 </section>
               )}
 
               <section className="glass-strong p-6">
-                <h2 className="text-lg font-black">Hasil pembuatan token</h2>
+                <h2 className="text-lg font-black text-foreground">{t("console.result.title")}</h2>
                 {creation ? (
-                  <div className="mt-3 space-y-2 text-sm text-slate-300">
+                  <div className="mt-3 space-y-2 text-sm text-foreground-muted">
                     <p>
-                      Token:{" "}
-                      <a className="text-emerald-300 hover:underline" href={EXPLORER_ADDRESS(creation.token)} target="_blank" rel="noreferrer">
+                      {t("console.result.token")}:{" "}
+                      <a
+                        className="text-accent-foreground hover:underline"
+                        href={EXPLORER_ADDRESS(creation.token)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         {short(creation.token)}
                       </a>
                     </p>
                     <p>
-                      Curve:{" "}
-                      <a className="text-emerald-300 hover:underline" href={EXPLORER_ADDRESS(creation.curve)} target="_blank" rel="noreferrer">
+                      {t("console.result.curve")}:{" "}
+                      <a
+                        className="text-accent-foreground hover:underline"
+                        href={EXPLORER_ADDRESS(creation.curve)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         {short(creation.curve)}
                       </a>
                     </p>
-                    <p>Config ID: {creation.configId.toString()}</p>
-                    <p className="break-all text-xs text-slate-400">Config hash: {creation.configHash}</p>
-                    <p>Output first buy: {formatUnits(creation.amountOut, creation.tokenDecimals)} token</p>
-                    <p>Input terpakai: {formatUnits(creation.consumedAmountIn, 18)} WETH</p>
-                    <a className="inline-block text-emerald-300 hover:underline" href={EXPLORER_TX(creation.txHash)} target="_blank" rel="noreferrer">
-                      Lihat transaksi di explorer
+                    <p>{t("console.result.configId")}: {creation.configId.toString()}</p>
+                    <p className="break-all text-xs text-foreground-faint">
+                      {t("console.result.configHash")}: {creation.configHash}
+                    </p>
+                    <p>
+                      {t("console.result.output")}:{" "}
+                      {formatUnits(creation.amountOut, creation.tokenDecimals)} token
+                    </p>
+                    <p>
+                      {t("console.result.input")}:{" "}
+                      {formatUnits(creation.consumedAmountIn, 18)} WETH
+                    </p>
+                    <a
+                      className="inline-block text-accent-foreground hover:underline"
+                      href={EXPLORER_TX(creation.txHash)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("console.result.viewTx")}
                     </a>
                   </div>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-400">
-                    Belum ada token. Pratinjau lalu tanda tangan untuk memulai.
-                  </p>
+                  <p className="mt-3 text-sm text-foreground-muted">{t("console.result.empty")}</p>
                 )}
               </section>
 
               <section className="glass-strong p-6">
-                <h2 className="text-lg font-black">Beli token tambah</h2>
-                <p className="mt-2 text-sm text-slate-400">
-                  Swap WETH → token di ALC pre-graduation (model dbc). Perhatikan quote dan
-                  minimum output sebelum menandatangani.
-                </p>
+                <h2 className="text-lg font-black text-foreground">{t("console.buy.title")}</h2>
+                <p className="mt-2 text-sm text-foreground-muted">{t("console.buy.body")}</p>
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-semibold sm:col-span-2">
-                    Alamat curve
+                  <label className="block text-sm font-semibold sm:col-span-2 text-foreground">
+                    {t("console.buy.curve")}
                     <input
                       className={`${inputClass} mt-2`}
                       value={buyCurve}
@@ -848,8 +819,8 @@ export default function LaunchpadConsole() {
                       placeholder={creation ? creation.curve : "0x..."}
                     />
                   </label>
-                  <label className="block text-sm font-semibold">
-                    Jumlah WETH
+                  <label className="block text-sm font-semibold text-foreground">
+                    {t("console.buy.amount")}
                     <input
                       className={`${inputClass} mt-2`}
                       value={buyAmount}
@@ -857,8 +828,8 @@ export default function LaunchpadConsole() {
                       inputMode="decimal"
                     />
                   </label>
-                  <label className="block text-sm font-semibold">
-                    Slippage (bps)
+                  <label className="block text-sm font-semibold text-foreground">
+                    {t("console.buy.slippage")}
                     <input
                       className={`${inputClass} mt-2`}
                       value={buySlippage}
@@ -872,51 +843,65 @@ export default function LaunchpadConsole() {
                   type="button"
                   onClick={handlePreviewBuy}
                   disabled={!account || Boolean(busy)}
-                  className="mt-4 w-full rounded-full border border-emerald-400/40 px-6 py-3 text-sm font-bold text-emerald-300 hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-4 w-full rounded-full border border-accent/40 px-6 py-3 text-sm font-bold text-accent-foreground transition hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Pratinjau swap
+                  {t("console.buy.previewSwap")}
                 </button>
 
                 {buyPreview && (
-                  <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-slate-300">
+                  <div className="mt-4 rounded-xl border border-line bg-subtle p-4 text-sm text-foreground-muted">
                     <p>
-                      Bayar: {formatUnits(buyPreview.prepared.quote.amountIn, 18)} WETH
+                      {t("console.buy.pay")}:{" "}
+                      {formatUnits(buyPreview.prepared.quote.amountIn, 18)} WETH
                     </p>
                     <p>
-                      Perkiraan keluar:{" "}
-                      {formatUnits(buyPreview.prepared.quote.expectedAmountOut, buyPreview.outDecimals)} token
+                      {t("console.buy.expectedOut")}:{" "}
+                      {formatUnits(
+                        buyPreview.prepared.quote.expectedAmountOut,
+                        buyPreview.outDecimals,
+                      )}{" "}
+                      token
                     </p>
                     <p>
-                      Minimum keluar:{" "}
-                      {formatUnits(buyPreview.prepared.quote.minimumAmountOut, buyPreview.outDecimals)} token
+                      {t("console.buy.minimumOut")}:{" "}
+                      {formatUnits(
+                        buyPreview.prepared.quote.minimumAmountOut,
+                        buyPreview.outDecimals,
+                      )}{" "}
+                      token
                     </p>
-                    <p className="break-all text-xs text-slate-400">
-                      Token keluar: {buyPreview.prepared.quote.tokenOut}
+                    <p className="break-all text-xs text-foreground-faint">
+                      {t("console.buy.tokenOut")}: {buyPreview.prepared.quote.tokenOut}
                     </p>
                     <button
                       type="button"
                       onClick={handleExecuteBuy}
                       disabled={Boolean(busy)}
-                      className="mt-3 w-full rounded-full bg-emerald-400 px-5 py-3 text-sm font-bold text-[#071311] hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="mt-3 w-full rounded-full bg-accent px-5 py-3 text-sm font-bold text-ink transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {busy ? "Memproses..." : "Execute swap"}
+                      {busy ? t("console.create.processing") : t("console.buy.executeSwap")}
                     </button>
                   </div>
                 )}
 
                 {buyResult && (
-                  <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-100">
-                    <p>Swap selesai.</p>
+                  <div className="mt-4 rounded-xl border border-accent/30 bg-accent/10 p-4 text-sm text-accent-foreground">
+                    <p>{t("console.buy.success")}</p>
                     <p>
-                      Diterima:{" "}
+                      {t("console.buy.received")}:{" "}
                       {formatUnits(
                         buyResult.amountReceived ?? buyResult.quote.expectedAmountOut,
                         buyResult.outDecimals,
                       )}{" "}
                       token
                     </p>
-                    <a className="inline-block mt-1 text-emerald-300 hover:underline" href={EXPLORER_TX(buyResult.hash)} target="_blank" rel="noreferrer">
-                      Lihat transaksi
+                    <a
+                      className="inline-block mt-1 text-accent-foreground hover:underline"
+                      href={EXPLORER_TX(buyResult.hash)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("console.buy.viewTx")}
                     </a>
                   </div>
                 )}
