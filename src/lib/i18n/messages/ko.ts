@@ -342,6 +342,7 @@ export const ko = {
     "tokens.viewExplorer": "익스플로러에서 토큰 보기",
     "tokens.graduatedNote": "졸업됨: 곡선이 종료되었고 토큰은 Ammora Swap 풀에서 거래됩니다.",
     "tokens.readyNote": "마이그레이션 준비 완료: 곡선이 졸업 목표에 도달했습니다.",
+    "tokens.notTrading": "이 곡선은 아직 활발히 거래되지 않습니다. 곡선이 활성화될 때까지 거래가 비활성화됩니다.",
     "tokens.empty.activeTitle": "활성 곡선 없음",
     "tokens.empty.activeBody":
       "검사 구간에서 비졸업 런치를 찾지 못했습니다. 토큰을 만들어 새 곡선을 시작하세요.",

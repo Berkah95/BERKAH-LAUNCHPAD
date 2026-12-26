@@ -342,6 +342,7 @@ export const zh = {
     "tokens.viewExplorer": "在浏览器中查看 token",
     "tokens.graduatedNote": "已毕业：曲线已关闭，token 在 Ammora Swap 池中交易。",
     "tokens.readyNote": "可迁移：曲线已达到毕业目标。",
+    "tokens.notTrading": "该曲线尚未开始活跃交易。曲线激活前将禁用交易。",
     "tokens.empty.activeTitle": "暂无活跃曲线",
     "tokens.empty.activeBody":
       "扫描范围内没有非毕业 launch。创建 token 以开始新曲线。",

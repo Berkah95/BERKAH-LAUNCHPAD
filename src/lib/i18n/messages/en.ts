@@ -335,6 +335,7 @@ export const en = {
     "tokens.viewExplorer": "View token on explorer",
     "tokens.graduatedNote": "Graduated: the curve is closed and the token trades on the Ammora Swap pool.",
     "tokens.readyNote": "Ready to migrate: the curve is at its graduation target.",
+    "tokens.notTrading": "This curve is not actively trading yet. Trading is disabled until the curve is active.",
     "tokens.empty.activeTitle": "No active curves yet",
     "tokens.empty.activeBody":
       "No non-graduated launches were found in the scanned window. Create a token to start a new curve.",

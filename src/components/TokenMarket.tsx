@@ -307,7 +307,9 @@ export default function TokenMarket({
 
   useEffect(() => {
     if (selected && tokens.some((token) => token.token === selected.token)) return;
-    setSelected(activeTokens[0] ?? null);
+    const next =
+      activeTokens.find((token) => token.status === 1) ?? activeTokens[0] ?? null;
+    setSelected(next);
   }, [tokens, selected, activeTokens]);
 
   if (loading && tokens.length === 0) {
@@ -604,16 +606,22 @@ export default function TokenMarket({
               )}
             </div>
             {account && selected ? (
-              <div className="mt-3">
-                <TradePanel
-                  key={selected.token}
-                  curve={selected.curve}
-                  token={selected}
-                  account={account}
-                  refreshNonce={tradeNonce}
-                  onSuccess={onTradeSuccess}
-                />
-              </div>
+              selected.status === 1 ? (
+                <div className="mt-3">
+                  <TradePanel
+                    key={selected.token}
+                    curve={selected.curve}
+                    token={selected}
+                    account={account}
+                    refreshNonce={tradeNonce}
+                    onSuccess={onTradeSuccess}
+                  />
+                </div>
+              ) : (
+                <div className="mt-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-warning">
+                  {t("tokens.notTrading")}
+                </div>
+              )
             ) : (
               <p className="mt-3 text-xs leading-5 text-foreground-muted">{t("trade.selectToken")}</p>
             )}

@@ -339,6 +339,7 @@ export const id = {
     "tokens.viewExplorer": "Lihat token di explorer",
     "tokens.graduatedNote": "Lulus: curve ditutup dan token diperdagangkan di pool Ammora Swap.",
     "tokens.readyNote": "Siap migrasi: curve sudah di target kelulusan.",
+    "tokens.notTrading": "Curve ini belum aktif perdagangan. Trading dinonaktifkan sampai curve aktif.",
     "tokens.empty.activeTitle": "Belum ada curve aktif",
     "tokens.empty.activeBody":
       "Tidak ada launch non-lulus di jendela pemindaian. Buat token untuk memulai curve baru.",
