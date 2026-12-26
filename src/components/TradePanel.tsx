@@ -597,10 +597,6 @@ export default function TradePanel({
           {error}
         </div>
       )}
-
-      <p className="mt-3 text-[11px] leading-5 text-foreground-dim">
-        {t("trade.notActiveCurve")}
-      </p>
-    </section>
-  );
+      </section>
+    );
 }
