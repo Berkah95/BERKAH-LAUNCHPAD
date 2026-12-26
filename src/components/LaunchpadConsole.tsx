@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   erc20Abi,
   formatUnits,
@@ -35,6 +35,8 @@ import {
   type TemplateConfig,
 } from "@/lib/ammora";
 import ConsoleHeader from "@/components/ConsoleHeader";
+import TokenMarket from "@/components/TokenMarket";
+import { switchOrAddChain } from "@/lib/wallet";
 import { useSettings } from "@/lib/i18n";
 
 type BuyPreview = Awaited<ReturnType<AmmoraSwapClient["prepareExactIn"]>>;
@@ -153,6 +155,7 @@ export default function LaunchpadConsole() {
   const [buySlippage, setBuySlippage] = useState("50");
   const [buyPreview, setBuyPreview] = useState<BuyPreviewState | null>(null);
   const [buyResult, setBuyResult] = useState<BuyResult | null>(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
     const eth = window.ethereum;
@@ -208,18 +211,24 @@ export default function LaunchpadConsole() {
 
   async function ensureChain() {
     if (!window.ethereum) throw new Error(t("error.walletMissing"));
-    const current = Number(await window.ethereum.request({ method: "eth_chainId" }));
-    if (current === CHAIN_ID) return;
     try {
-      await window.ethereum.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: `0x${CHAIN_ID.toString(16)}` }],
-      });
+      await switchOrAddChain();
       setChainId(CHAIN_ID);
     } catch {
       throw new Error(t("error.switchChain"));
     }
   }
+
+  const switchNetwork = useCallback(async () => {
+    setError("");
+    try {
+      await switchOrAddChain();
+      setChainId(CHAIN_ID);
+      setNotice(t("network.switched"));
+    } catch {
+      setError(t("network.switchFail"));
+    }
+  }, [t]);
 
   function makeClients(walletAddress: Address): { wallet: WalletClient; publicClient: PublicClient } {
     if (!window.ethereum) throw new Error(t("error.walletMissing"));
@@ -238,21 +247,14 @@ export default function LaunchpadConsole() {
     setNotice("");
     try {
       if (!window.ethereum) throw new Error(t("error.walletNotFound"));
-      const accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
-      const rawChain = (await window.ethereum.request({ method: "eth_chainId" })) as string;
-      setAccount(accounts[0] ?? null);
-      setChainId(Number(rawChain));
-      if (Number(rawChain) !== CHAIN_ID) {
-        try {
-          await window.ethereum.request({
-            method: "wallet_switchEthereumChain",
-            params: [{ chainId: `0x${CHAIN_ID.toString(16)}` }],
-          });
-          setChainId(CHAIN_ID);
-        } catch {
-          setError(t("error.chainNotSelected"));
-        }
-      }
+      await switchOrAddChain();
+      const accounts = (await window.ethereum.request({
+        method: "eth_requestAccounts",
+      })) as string[];
+      if (!accounts[0]) throw new Error(t("error.noAccount"));
+      setAccount(accounts[0]);
+      setChainId(CHAIN_ID);
+      setNotice(t("notice.walletConnected", { account: short(accounts[0]) }));
     } catch (cause) {
       setError(message(cause));
     }
@@ -437,6 +439,7 @@ export default function LaunchpadConsole() {
 
       setCreation(details);
       setBuyCurve(details.curve);
+      setRefreshNonce((value) => value + 1);
       setPreview(null);
       setNotice(t("console.notice.created"));
     } catch (cause) {
@@ -526,6 +529,7 @@ export default function LaunchpadConsole() {
         outDecimals,
       });
       setBuyPreview(null);
+      setRefreshNonce((value) => value + 1);
       setNotice(t("console.notice.swapped"));
     } catch (cause) {
       setError(message(cause));
@@ -581,10 +585,18 @@ export default function LaunchpadConsole() {
           </div>
         ) : wrongChain ? (
           <div className="rounded-2xl border border-warning/30 bg-warning/10 p-6 text-sm text-warning">
-            {t("console.wrongChain.body")}
+            <p>{t("console.wrongChain.body")}</p>
+            <button
+              type="button"
+              onClick={() => void switchNetwork()}
+              className="mt-4 rounded-full border border-warning/40 px-5 py-2.5 font-bold text-foreground transition hover:bg-warning/10"
+            >
+              {t("network.switch")}
+            </button>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <>
+            <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <section className="glass-strong p-6">
               <h2 className="text-xl font-black text-foreground">{t("console.create.title")}</h2>
               <p className="mt-2 text-sm leading-6 text-foreground-muted">{t("console.create.body")}</p>
@@ -908,7 +920,11 @@ export default function LaunchpadConsole() {
               </section>
             </div>
           </div>
+
+          </>
         )}
+
+        <TokenMarket refreshNonce={refreshNonce} />
       </div>
     </main>
   );

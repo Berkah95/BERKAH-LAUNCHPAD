@@ -12,6 +12,7 @@ import ProjectCard from "@/components/ProjectCard";
 import ProjectModal from "@/components/ProjectModal";
 import CreateProjectModal from "@/components/CreateProjectModal";
 import StatsBar from "@/components/StatsBar";
+import TokenMarket from "@/components/TokenMarket";
 import { projects, type Project, type ProjectStatus } from "@/lib/projects";
 import { useSettings, type MessageKey } from "@/lib/i18n";
 
@@ -270,6 +271,10 @@ export default function Home() {
       </div>
 
       <StatsBar />
+
+      <div className="mx-auto max-w-7xl px-5 pb-20 sm:px-6">
+        <TokenMarket />
+      </div>
 
       <section id="proyek" className="mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
         <div className="flex flex-wrap items-end justify-between gap-5">

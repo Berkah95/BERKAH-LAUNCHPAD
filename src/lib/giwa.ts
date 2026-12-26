@@ -21,6 +21,8 @@ export const AMMORA_DEPLOYMENT = giwaSepoliaAtomicLaunchDeployment;
 
 export const CONFIG_REGISTRY = AMMORA_DEPLOYMENT.contracts.configRegistry;
 export const LAUNCH_FACTORY = AMMORA_DEPLOYMENT.contracts.launchFactory;
+export const FEE_POLICY = AMMORA_DEPLOYMENT.contracts.feePolicy;
+export const GRADUATION_ADAPTER = AMMORA_DEPLOYMENT.contracts.graduationAdapter;
 export const FIRST_BUY_EXECUTOR = giwaSepoliaAtomicLaunchTargets.firstBuyExecutor;
 export const WETH = AMMORA_DEPLOYMENT.quoteAsset.token;
 
