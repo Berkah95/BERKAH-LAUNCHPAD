@@ -75,6 +75,9 @@ export default function LandingHeader({
           <Link href="/launchpad" className="transition hover:text-accent-foreground">
             {t("nav.console")}
           </Link>
+          <Link href="/launchpad/portfolio" className="transition hover:text-accent-foreground">
+            {t("nav.portfolio")}
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -130,6 +133,13 @@ export default function LandingHeader({
               className="rounded-xl px-3 py-3 font-bold text-accent-foreground transition hover:bg-panel"
             >
               {t("nav.console")}
+            </Link>
+            <Link
+              href="/launchpad/portfolio"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-xl px-3 py-3 font-bold text-accent-foreground transition hover:bg-panel"
+            >
+              {t("nav.portfolio")}
             </Link>
           </div>
         </nav>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SettingsProvider } from "@/lib/i18n";
@@ -19,6 +19,21 @@ export const metadata: Metadata = {
   title: "Berkah Launchpad",
   description:
     "All-in-one launchpad and DEX for community projects on GIWA Sepolia. Create tokens, secure liquidity, and swap assets.",
+  applicationName: "Berkah Launchpad",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "prefers-color-scheme: dark", color: "#030a08" },
+    { media: "prefers-color-scheme: light", color: "#f4f7f6" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

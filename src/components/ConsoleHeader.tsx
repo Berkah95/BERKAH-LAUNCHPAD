@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
 import BrandLink from "@/components/BrandLink";
 import { LanguageSwitcher, ThemeToggle } from "@/components/Controls";
@@ -7,6 +9,13 @@ import { useSettings } from "@/lib/i18n";
 
 const short = (value: string) =>
   value.length > 12 ? `${value.slice(0, 6)}...${value.slice(-4)}` : value;
+
+const NAV = [
+  { href: "/launchpad", key: "nav.create" as const },
+  { href: "/launchpad/tokens", key: "nav.tokens" as const },
+  { href: "/launchpad/onchain", key: "nav.onchain" as const },
+  { href: "/launchpad/portfolio", key: "nav.portfolio" as const },
+];
 
 export default function ConsoleHeader({
   account,
@@ -18,10 +27,15 @@ export default function ConsoleHeader({
   onDisconnect: () => void;
 }) {
   const { t } = useSettings();
+  const pathname = usePathname();
+
+  const isActive = (href: string) =>
+    pathname === href || (href !== "/launchpad" && pathname.startsWith(`${href}/`));
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[var(--color-header)] backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
+      <div className="mx-auto max-w-6xl px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div>
           <div className="flex items-center gap-2.5">
             <BrandLink
@@ -35,9 +49,8 @@ export default function ConsoleHeader({
               {t("console.brand")}
             </p>
           </div>
-          <h1 className="mt-1 text-2xl font-black text-foreground">{t("console.title")}</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
           <span className="rounded-full border border-accent/30 px-3 py-1.5 text-xs text-accent-foreground">
             {t("console.network")}
           </span>
@@ -61,6 +74,27 @@ export default function ConsoleHeader({
             </button>
           )}
         </div>
+        </div>
+
+        <nav className="-mb-px flex gap-1 overflow-x-auto" aria-label="Main">
+          {NAV.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-bold transition ${
+                  active
+                    ? "border-accent text-accent-foreground"
+                    : "border-transparent text-foreground-muted hover:border-accent/40 hover:text-accent-foreground"
+                }`}
+              >
+                {t(item.key)}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );

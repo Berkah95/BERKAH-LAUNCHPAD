@@ -1,7 +1,6 @@
 import { ammoraLaunchFactoryV4Abi } from "@ammora-protocol/sdk";
 import {
   getAddress,
-  isAddress,
   parseAbi,
   type Address,
   type PublicClient,
@@ -20,12 +19,10 @@ import { CHAIN_ID, LAUNCH_FACTORY, getPublicClient } from "./giwa";
 /** First 10k-block chunk that contains LaunchCreated events (observed on GIWA Sepolia). */
 export const LAUNCH_LOG_START_BLOCK = 41_430_000n;
 
-// The public RPC rejects large log responses and batch read storms. Keep the
-// chunks small and cap the number of concurrent contract reads.
+// Keep log chunks small and enrich via multicall batches.
 const LOG_CHUNK = 2_000n;
 const MAX_LOGS_PER_FETCH = 400;
-const ENRICH_BATCH = 2;
-const ENRICH_CONCURRENCY = 2;
+const ENRICH_BATCH = 12;
 
 export type LaunchLogEntry = {
   token: Address;
@@ -147,28 +144,6 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 4): Promise<T> {
   throw lastError;
 }
 
-async function mapLimit<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  const workers = Array.from(
-    { length: Math.max(1, Math.min(limit, items.length)) },
-    async () => {
-      while (true) {
-        const index = next;
-        next += 1;
-        if (index >= items.length) return;
-        results[index] = await fn(items[index]);
-      }
-    },
-  );
-  await Promise.all(workers);
-  return results;
-}
-
 /** Fetch the newest LaunchCreated logs, walking back in RPC-safe 10k-block chunks. */
 export async function fetchRecentLaunchLogs(
   limit: number,
@@ -260,6 +235,88 @@ function fallbackMeta(entry: LaunchLogEntry): {
   };
 }
 
+async function readTokenMetaSafe(
+  client: PublicClient,
+  entry: LaunchLogEntry,
+): Promise<{ name: string; symbol: string; decimals: number; totalSupply: bigint }> {
+  try {
+    return await readTokenMeta(client, entry);
+  } catch {
+    return fallbackMeta(entry);
+  }
+}
+
+type MulticallBatch = { curve: readonly unknown[]; meta: readonly unknown[] };
+
+/** viem wraps allow-failure multicall entries in { result, status }; unwrap them. */
+function normalizeMulticall(results: readonly unknown[]): readonly unknown[] {
+  return results.map((entry) => {
+    if (entry && typeof entry === "object" && "status" in entry && "result" in entry) {
+      const item = entry as { status: string; result: unknown };
+      return item.status === "success" ? item.result : undefined;
+    }
+    return entry;
+  });
+}
+
+/**
+ * Reads a batch with two multicalls (curve state + ERC-20 metadata). The public
+ * GIWA RPC rate-limits sequential `eth_call` storms, so this cuts ~1,200 calls
+ * per 120 tokens down to a handful of batched requests.
+ */
+async function readBatchMulticall(
+  client: PublicClient,
+  batch: readonly LaunchLogEntry[],
+): Promise<MulticallBatch> {
+  const curveContracts = batch.flatMap((entry) =>
+    curveReadAbi.map((fn) => ({ address: entry.curve, abi: curveReadAbi, functionName: fn.name })),
+  );
+  const metaContracts = batch.flatMap((entry) =>
+    erc20ReadAbi.map((fn) => ({ address: entry.token, abi: erc20ReadAbi, functionName: fn.name })),
+  );
+
+  try {
+    const [curve, meta] = await Promise.all([
+      client.multicall({ contracts: curveContracts, allowFailure: true }),
+      client.multicall({ contracts: metaContracts, allowFailure: true }),
+    ]);
+    const curveResults = normalizeMulticall(curve as readonly unknown[]);
+    const metaResults = normalizeMulticall(meta as readonly unknown[]);
+    return {
+      curve: curveResults,
+      meta: batch.map((_, index) => {
+        const base = index * erc20ReadAbi.length;
+        const values = metaResults.slice(base, base + erc20ReadAbi.length);
+        return values.every((value) => value !== undefined)
+          ? {
+              name: values[0] as string,
+              symbol: values[1] as string,
+              decimals: values[2] as number | bigint,
+              totalSupply: values[3] as bigint,
+            }
+          : undefined;
+      }),
+    };
+  } catch {
+    const curve = (
+      await Promise.all(
+        batch.map((entry) =>
+          Promise.all(
+            curveReadAbi.map((fn) =>
+              withRetry(
+                () => client.readContract({ address: entry.curve, abi: curveReadAbi, functionName: fn.name }),
+                2,
+              ).catch(() => undefined),
+            ),
+          ),
+        ),
+      )
+    ).flat();
+    const meta = await Promise.all(batch.map((entry) => readTokenMetaSafe(client, entry)));
+    return { curve, meta };
+  }
+}
+
 /**
  * Enrich launch entries with live curve state and token metadata. Reads are
  * batched in small groups so the public RPC is not stormed with 1,500 calls.
@@ -271,25 +328,7 @@ export async function enrichLaunchTokens(
   const tokens: LaunchToken[] = [];
 
   for (const batch of chunks(entries, ENRICH_BATCH)) {
-    const curveReads = (
-      await mapLimit(batch, ENRICH_CONCURRENCY, async (entry) =>
-        Promise.all(
-          curveReadAbi.map((fn) =>
-            withRetry(
-              () => client.readContract({ address: entry.curve, abi: curveReadAbi, functionName: fn.name }),
-              2,
-            ).catch(() => undefined),
-          ),
-        ),
-      )
-    ).flat();
-    const tokenReads = await mapLimit(batch, ENRICH_CONCURRENCY, async (entry) => {
-      try {
-        return await readTokenMeta(client, entry);
-      } catch {
-        return fallbackMeta(entry);
-      }
-    });
+    const { curve: curveReads, meta: tokenReads } = await readBatchMulticall(client, batch);
 
     batch.forEach((entry, index) => {
       const base = index * curveReadAbi.length;
@@ -301,18 +340,38 @@ export async function enrichLaunchTokens(
       const migrationQuoteThreshold = pick(4);
       const migrationBaseThreshold = pick(5);
       const canonicalPool = pick(6);
-      const meta = tokenReads[index];
+      const meta = tokenReads[index] as
+        | { name: string; symbol: string; decimals: number; totalSupply: bigint }
+        | undefined;
+
+      const statusValue =
+        typeof status === "bigint" ? Number(status) : typeof status === "number" ? status : 0;
+      const decimals =
+        typeof meta?.decimals === "bigint"
+          ? Number(meta.decimals)
+          : typeof meta?.decimals === "number"
+            ? meta.decimals
+            : 18;
+      const supply = typeof meta?.totalSupply === "bigint" ? meta.totalSupply : 0n;
+      const complete = [
+        status,
+        sqrtPrice,
+        quoteReserve,
+        migrationQuoteThreshold,
+        meta?.decimals,
+        meta?.totalSupply,
+      ].every((value) => value !== undefined);
 
       const sqrt = typeof sqrtPrice === "bigint" ? sqrtPrice : 0n;
       const priceRaw18 = (sqrt * sqrt * Q18) / SQRT2_128;
-      const supply = typeof meta.totalSupply === "bigint" ? meta.totalSupply : 0n;
-      const wholeSupply = supply / 10n ** BigInt(meta.decimals);
+      const wholeSupply = supply / 10n ** BigInt(decimals);
       const marketCapRaw18 = (sqrt * sqrt * wholeSupply * Q18) / SQRT2_128;
       const quote = typeof quoteReserve === "bigint" ? quoteReserve : 0n;
       const threshold = typeof migrationQuoteThreshold === "bigint" ? migrationQuoteThreshold : 0n;
-      const graduated = status === 3;
-      const ready = status === 2;
-      const progressBps = graduated || ready ? 10_000 : threshold > 0n ? Number((quote * 10_000n) / threshold) : 0;
+      const graduated = statusValue === 3;
+      const ready = statusValue === 2;
+      const progressBps =
+        graduated || ready ? 10_000 : threshold > 0n ? Number((quote * 10_000n) / threshold) : 0;
 
       tokens.push({
         token: entry.token,
@@ -322,9 +381,9 @@ export async function enrichLaunchTokens(
         metadataURI: entry.metadataURI,
         blockNumber: entry.blockNumber,
         txHash: entry.txHash,
-        name: meta.name,
-        symbol: meta.symbol,
-        decimals: meta.decimals,
+        name: meta?.name ?? "Unknown token",
+        symbol: meta?.symbol ?? "???",
+        decimals,
         totalSupply: supply,
         sqrtPrice: sqrt,
         baseReserve: typeof baseReserve === "bigint" ? baseReserve : 0n,
@@ -332,20 +391,74 @@ export async function enrichLaunchTokens(
         migrationQuoteThreshold: threshold,
         migrationBaseThreshold: typeof migrationBaseThreshold === "bigint" ? migrationBaseThreshold : 0n,
         canonicalPool: normalizeAddress(canonicalPool, "0x0000000000000000000000000000000000000000"),
-        status: typeof status === "number" ? status : 0,
+        status: statusValue,
         priceRaw18,
         marketCapRaw18,
         progressBps: Math.max(0, Math.min(10_000, progressBps)),
         graduated,
         ready,
-        degraded: ![status, sqrtPrice, quoteReserve, migrationQuoteThreshold, meta.decimals].every(
-          (value) => value !== undefined,
-        ),
+        degraded: !complete,
       });
     });
   }
 
   return tokens.sort((a, b) => (a.blockNumber < b.blockNumber ? 1 : -1));
+}
+
+/**
+   * Fetch logs older than a cursor, newest first, for incremental "load more"
+   * on the full on-chain page. Kept separate from fetchRecentLaunchLogs so the
+   * first page never re-reads the newest block range.
+   */
+export async function fetchLaunchLogsBefore(
+  beforeBlock: bigint,
+  limit: number,
+  client: PublicClient = getPublicClient(),
+): Promise<LaunchLogEntry[]> {
+  const target = Math.max(limit, 100);
+  const logs: LaunchLogEntry[] = [];
+  let to = beforeBlock - 1n;
+
+  while (logs.length < target && to >= LAUNCH_LOG_START_BLOCK) {
+    const from = to - LOG_CHUNK + 1n > LAUNCH_LOG_START_BLOCK ? to - LOG_CHUNK + 1n : LAUNCH_LOG_START_BLOCK;
+    const batch = await client.getLogs({
+      address: LAUNCH_FACTORY,
+      event: launchEvent,
+      fromBlock: from,
+      toBlock: to,
+    });
+    for (const log of batch) {
+      const args = log.args as {
+        token: Address;
+        curve: Address;
+        creator: Address;
+        configId: bigint;
+        metadataURI: string;
+      };
+      logs.push({
+        token: getAddress(args.token),
+        curve: getAddress(args.curve),
+        creator: getAddress(args.creator),
+        configId: args.configId,
+        metadataURI: args.metadataURI ?? "",
+        blockNumber: log.blockNumber,
+        txHash: log.transactionHash,
+      });
+    }
+    if (from === LAUNCH_LOG_START_BLOCK) break;
+    to = from - 1n;
+  }
+
+  const byToken = new Map<string, LaunchLogEntry>();
+  for (const entry of logs) {
+    const key = entry.token.toLowerCase();
+    const existing = byToken.get(key);
+    if (!existing || entry.blockNumber > existing.blockNumber) byToken.set(key, entry);
+  }
+
+  return [...byToken.values()]
+    .sort((a, b) => (a.blockNumber < b.blockNumber ? 1 : -1))
+    .slice(0, limit);
 }
 
 /** Reconstruct the log entry for an enriched token so it can be re-read. */
@@ -383,7 +496,7 @@ function formatUnitsForDisplay(raw: bigint, decimals: number): string {
   const integer = raw / factor;
   const fraction = raw % factor;
   if (fraction === 0n) return integer.toString();
-  let fractionText = fraction.toString().padStart(decimals, "0").replace(/0+$/, "").slice(0, 18);
+  const fractionText = fraction.toString().padStart(decimals, "0").replace(/0+$/, "").slice(0, 18);
   return `${integer.toString()}.${fractionText}`;
 }
 
@@ -396,6 +509,18 @@ export function statusLabelKey(status: number): "tokens.status.pending" | "token
 
 export function isGraduated(token: Pick<LaunchToken, "graduated">): boolean {
   return token.graduated;
+}
+
+export type TokenStage = "new" | "almost" | "graduated";
+
+/** 70% of the graduation quote threshold is the "almost graduated" band. */
+export const ALMOST_PROGRESS_BPS = 7_000;
+
+export function tokenStage(
+  token: Pick<LaunchToken, "graduated" | "progressBps">,
+): TokenStage {
+  if (token.graduated) return "graduated";
+  return token.progressBps >= ALMOST_PROGRESS_BPS ? "almost" : "new";
 }
 
 export function explorerTx(hash: string): string {

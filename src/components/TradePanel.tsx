@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   erc20Abi,
   formatUnits,
-  custom,
-  createWalletClient,
   getAddress,
   parseUnits,
   type Address,
@@ -113,15 +111,17 @@ export default function TradePanel({
   account,
   refreshNonce,
   onSuccess,
+  initialMode = "buy",
 }: {
   curve: string;
   token: LaunchToken | null;
   account: string | null;
   refreshNonce: number;
   onSuccess: (hash: string, token: LaunchToken | null) => void;
+  initialMode?: "buy" | "sell";
 }) {
   const { t } = useSettings();
-  const [mode, setMode] = useState<"buy" | "sell">("buy");
+  const [mode, setMode] = useState<"buy" | "sell">(initialMode);
   const [amount, setAmount] = useState("0.001");
   const [slippage, setSlippage] = useState("50");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -160,6 +160,8 @@ export default function TradePanel({
   }, [account, tokenAddress]);
 
   useEffect(() => {
+    // Reset transient trade state when the market or mode changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreview(null);
     setResult(null);
     setError("");
@@ -169,6 +171,8 @@ export default function TradePanel({
   }, [curve, token?.token, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // Refresh balances when the parent requests a reload.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadBalances();
   }, [refreshNonce, loadBalances]);
 
@@ -217,7 +221,6 @@ export default function TradePanel({
     const one = parseUnits("1", tokenDecimals);
     const out = quotedOut / one;
     return t("trade.rateSell", { out: fmt(out, 18, 8), symbol });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preview, mode, quotedOut, outputDecimals, tokenDecimals, symbol, t]);
 
   const onCopy = async () => {
@@ -345,6 +348,8 @@ export default function TradePanel({
           allowPartialFill: false,
           slippageBps: Number(slippage),
           recipient: walletAddress,
+          // Deadline is evaluated at execution time, not during render.
+          // eslint-disable-next-line react-hooks/purity
           deadline: BigInt(Math.floor(Date.now() / 1000) + 600),
         });
 

@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { formatUnits } from "viem";
 import {
   explorerAddress,
   fetchRecentLaunchLogs,
   enrichLaunchTokens,
-  formatRaw18,
   mergeLaunchTokens,
   statusLabelKey,
+  tokenStage,
   toLaunchLogEntry,
   type LaunchToken,
+  type TokenStage,
 } from "@/lib/launches";
 import { getPublicClient } from "@/lib/giwa";
 import { useSettings } from "@/lib/i18n";
@@ -28,6 +31,16 @@ const shortPool = (value: string) =>
     : value.length > 14
       ? `${value.slice(0, 8)}...${value.slice(-6)}`
       : value;
+
+function formatEth(raw: bigint) {
+  const value = Number(formatUnits(raw, 18));
+  if (!Number.isFinite(value)) return "—";
+  if (value === 0) return "0 ETH";
+  if (Math.abs(value) < 1_000) {
+    return `${value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "")} ETH`;
+  }
+  return `${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(value)} ETH`;
+}
 
 function Icon({ children, className = "h-4 w-4" }: { children: ReactNode; className?: string }) {
   return (
@@ -81,6 +94,12 @@ const TradeIcon = () => (
   </Icon>
 );
 
+const ArrowIcon = () => (
+  <Icon>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+
 function CopyAddress({
   address,
   copied,
@@ -116,12 +135,22 @@ function CopyAddress({
   );
 }
 
-function ProgressBar({ bps, label, valueLabel }: { bps: number; label: string; valueLabel: string }) {
+function ProgressBar({
+  bps,
+  label,
+  valueLabel,
+  highlight = false,
+}: {
+  bps: number;
+  label: string;
+  valueLabel: string;
+  highlight?: boolean;
+}) {
   const percent = Math.max(0, Math.min(100, bps / 100));
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[11px]">
-        <span className="text-foreground-dim">{label}</span>
+        <span className={highlight ? "font-semibold text-warning" : "text-foreground-dim"}>{label}</span>
         <span className="font-mono font-semibold text-foreground">{valueLabel}</span>
       </div>
       <div
@@ -130,10 +159,14 @@ function ProgressBar({ bps, label, valueLabel }: { bps: number; label: string; v
         aria-valuemax={100}
         aria-valuenow={Math.round(percent)}
         aria-label={label}
-        className="h-2 overflow-hidden rounded-full bg-track"
+        className={`h-2 overflow-hidden rounded-full bg-track ${highlight ? "ring-1 ring-warning/40" : ""}`}
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 transition-[width] duration-500"
+          className={`h-full rounded-full transition-[width] duration-500 ${
+            highlight
+              ? "bg-gradient-to-r from-amber-300 via-warning to-cyan-400 shadow-[0_0_14px_rgba(252,211,77,0.65)]"
+              : "bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400"
+          }`}
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -145,15 +178,25 @@ function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-2xl border border-line bg-panel ${className}`} />;
 }
 
+type TokenMode = TokenStage;
+
 export default function TokenMarket({
   refreshNonce,
   onTrade,
+  pageSize = 6,
+  allHref = "/launchpad/onchain",
+  focusToken = null,
+  initialMode = "buy",
 }: {
   refreshNonce?: number;
   onTrade?: (token: LaunchToken) => void;
+  pageSize?: number;
+  allHref?: string;
+  focusToken?: string | null;
+  initialMode?: "buy" | "sell";
 }) {
   const { t } = useSettings();
-  const [mode, setMode] = useState<"active" | "graduated">("active");
+  const [mode, setMode] = useState<TokenMode>("new");
   const [tokens, setTokens] = useState<LaunchToken[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -163,13 +206,12 @@ export default function TokenMarket({
   const [account, setAccount] = useState<string | null>(null);
   const [selected, setSelected] = useState<LaunchToken | null>(null);
   const [tradeNonce, setTradeNonce] = useState(0);
-  const [notice, setNotice] = useState("");
   const requestId = useRef(0);
   const lastBlock = useRef<bigint | null>(null);
   const pollInFlight = useRef(false);
-  const reload = Math.max(refreshNonce ?? 0, tradeNonce);
-  const attempts = useRef<Map<string, number>>(new Map());
+  const handledFocus = useRef<string | null>(null);
   const MAX_UNKNOWN_RETRY = 2;
+  const attempts = useRef<Map<string, number>>(new Map());
 
   const retryUnknown = useCallback(async (current: LaunchToken[]) => {
     const pending = current.filter(
@@ -215,18 +257,16 @@ export default function TokenMarket({
     try {
       const wallet = await connectWallet();
       setAccount(wallet.account);
-      setNotice("");
     } catch {
       try {
         await switchOrAddChain();
         const wallet = await connectWallet();
         setAccount(wallet.account);
-        setNotice("");
       } catch {
-        setNotice(t("network.walletMissing"));
+        // Keep the connect prompt; the wallet can be retried.
       }
     }
-  }, [t]);
+  }, []);
 
   const applyTokens = useCallback((incoming: LaunchToken[], options: { replace?: boolean } = {}) => {
     setTokens((current) => (options.replace ? incoming : mergeLaunchTokens(current, incoming)));
@@ -264,6 +304,8 @@ export default function TokenMarket({
   );
 
   useEffect(() => {
+    // Initial/refresh fetch; load resets loading in its finally block.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load({ full: true });
     // refreshNonce is the manual/transaction-triggered reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -284,11 +326,10 @@ export default function TokenMarket({
   const onTradeSuccess = useCallback(
     (hash: string, token: LaunchToken | null) => {
       setTradeNonce((value) => value + 1);
-      setNotice(t("notify.swappedWithTx"));
       if (token) setSelected(token);
       void load({ full: true });
     },
-    [load, t],
+    [load],
   );
 
   const onCopy = useCallback(async (address: string) => {
@@ -301,16 +342,61 @@ export default function TokenMarket({
     }
   }, []);
 
-  const activeTokens = tokens.filter((token) => !token.graduated && token.status > 0);
-  const graduatedTokens = tokens.filter((token) => token.graduated);
-  const visible = mode === "graduated" ? graduatedTokens : activeTokens;
+  const groups = useMemo(() => {
+    const newTokens = tokens.filter((token) => tokenStage(token) === "new");
+    const almostTokens = tokens
+      .filter((token) => tokenStage(token) === "almost")
+      .sort((a, b) => b.progressBps - a.progressBps || Number(b.blockNumber - a.blockNumber));
+    const graduatedTokens = tokens.filter((token) => tokenStage(token) === "graduated");
+    return { newTokens, almostTokens, graduatedTokens };
+  }, [tokens]);
+
+  const lists: Record<TokenMode, LaunchToken[]> = useMemo(
+    () => ({
+      new: groups.newTokens,
+      almost: groups.almostTokens,
+      graduated: groups.graduatedTokens,
+    }),
+    [groups],
+  );
+
+  const visibleAll = lists[mode];
+  const focused =
+    focusToken && visibleAll.some((token) => token.token.toLowerCase() === focusToken.toLowerCase())
+      ? visibleAll.find((token) => token.token.toLowerCase() === focusToken.toLowerCase())!
+      : null;
+  const visible = focused
+    ? [focused, ...visibleAll.filter((token) => token.token !== focused.token)].slice(0, pageSize)
+    : visibleAll.slice(0, pageSize);
 
   useEffect(() => {
     if (selected && tokens.some((token) => token.token === selected.token)) return;
-    const next =
-      activeTokens.find((token) => token.status === 1) ?? activeTokens[0] ?? null;
+    const next = visibleAll.find((token) => token.status === 1) ?? visibleAll[0] ?? null;
+    // Default selection once the first batch of tokens arrives.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelected(next);
-  }, [tokens, selected, activeTokens]);
+  }, [tokens, selected, visibleAll]);
+
+  useEffect(() => {
+    if (!focusToken || handledFocus.current === focusToken) return;
+    const target = tokens.find((token) => token.token.toLowerCase() === focusToken.toLowerCase());
+    if (!target) return;
+    handledFocus.current = focusToken;
+    // Deep link: switch to the token's stage and open its trade panel.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(tokenStage(target));
+    setSelected(target);
+    setTradeNonce((value) => value + 1);
+    window.setTimeout(() => {
+      document.getElementById("trade-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+  }, [focusToken, tokens]);
+
+  const tabHint = (tab: TokenMode) => {
+    if (tab === "new") return t("tokens.tab.newHint");
+    if (tab === "almost") return t("tokens.tab.almostHint");
+    return t("tokens.tab.graduatedHint");
+  };
 
   if (loading && tokens.length === 0) {
     return (
@@ -361,38 +447,44 @@ export default function TokenMarket({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2" role="tablist" aria-label={t("tokens.tabs.label")}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "active"}
-          onClick={() => setMode("active")}
-          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-            mode === "active"
-              ? "bg-accent text-ink"
-              : "border border-line text-foreground-muted hover:border-accent/50 hover:text-accent-foreground"
-          }`}
-        >
-          {t("tokens.tab.active")}
-          <span className="ml-2 opacity-70">{activeTokens.length}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "graduated"}
-          onClick={() => setMode("graduated")}
-          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-            mode === "graduated"
-              ? "bg-accent text-ink"
-              : "border border-line text-foreground-muted hover:border-accent/50 hover:text-accent-foreground"
-          }`}
-        >
-          {t("tokens.tab.graduated")}
-          <span className="ml-2 opacity-70">{graduatedTokens.length}</span>
-        </button>
-        <span className="ml-auto text-[11px] text-foreground-dim">
-          {t("tokens.newest", { count: tokens.length })}
-        </span>
+      <div className="mt-4 grid gap-2 sm:grid-cols-3" role="tablist" aria-label={t("tokens.tabs.label")}>
+        {(["new", "almost", "graduated"] as const).map((tab) => {
+          const count = lists[tab].length;
+          const active = mode === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              title={tabHint(tab)}
+              onClick={() => setMode(tab)}
+              className={`rounded-2xl border px-4 py-3 text-left transition ${
+                active
+                  ? "border-accent/60 bg-accent/15 shadow-[0_0_0_1px_rgba(52,211,153,0.15)]"
+                  : "border-line bg-subtle hover:border-accent/40 hover:bg-panel"
+              }`}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className={`text-xs font-black ${active ? "text-accent-foreground" : "text-foreground"}`}>
+                  {tab === "new"
+                    ? t("tokens.tab.new")
+                    : tab === "almost"
+                      ? t("tokens.tab.almost")
+                      : t("tokens.tab.graduated")}
+                </span>
+                <span
+                  className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[10px] font-bold ${
+                    active ? "bg-accent text-ink" : "bg-line text-foreground-muted"
+                  }`}
+                >
+                  {count}
+                </span>
+              </span>
+              <span className="mt-1 block text-[10px] leading-4 text-foreground-dim">{tabHint(tab)}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-subtle px-3 py-2 text-[11px] text-foreground-muted">
@@ -428,13 +520,28 @@ export default function TokenMarket({
       {!error && visible.length === 0 && (
         <div className="mt-4 rounded-2xl border border-line bg-subtle p-6 text-center">
           <p className="text-sm font-bold text-foreground">
-            {mode === "graduated" ? t("tokens.empty.graduatedTitle") : t("tokens.empty.activeTitle")}
+            {mode === "new"
+              ? t("tokens.empty.newTitle")
+              : mode === "almost"
+                ? t("tokens.empty.almostTitle")
+                : t("tokens.empty.graduatedTitle")}
           </p>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-foreground-muted">
-            {mode === "graduated"
-              ? t("tokens.empty.graduatedBody")
-              : t("tokens.empty.activeBody")}
+            {mode === "new"
+              ? t("tokens.empty.newBody")
+              : mode === "almost"
+                ? t("tokens.empty.almostBody")
+                : t("tokens.empty.graduatedBody")}
           </p>
+          {mode === "new" && (
+            <Link
+              href="/launchpad"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-black text-ink transition hover:brightness-105"
+            >
+              {t("portfolio.cta.create")}
+              <ArrowIcon />
+            </Link>
+          )}
         </div>
       )}
 
@@ -445,10 +552,15 @@ export default function TokenMarket({
               const key = token.token.toLowerCase();
               const copiedThis = copied === key;
               const statusKey = statusLabelKey(token.status);
+              const almost = tokenStage(token) === "almost";
               return (
                 <article
                   key={key}
-                  className="group rounded-2xl border border-line bg-subtle p-4 transition hover:border-accent/35 hover:bg-panel"
+                  className={`group rounded-2xl border p-4 transition ${
+                    almost
+                      ? "border-warning/40 bg-warning/[0.06] hover:border-warning/70 hover:bg-warning/[0.09]"
+                      : "border-line bg-subtle hover:border-accent/35 hover:bg-panel"
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -460,17 +572,24 @@ export default function TokenMarket({
                         <p className="font-mono text-[11px] text-foreground-dim">{token.symbol}</p>
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${
-                        token.graduated
-                          ? "bg-cyan-400/15 text-cyan-300"
-                          : token.ready
-                            ? "bg-warning/15 text-warning"
-                            : "bg-accent/15 text-accent-foreground"
-                      }`}
-                    >
-                      {t(statusKey)}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {almost && (
+                        <span className="rounded-full bg-warning/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-warning">
+                          {t("tokens.almostBadge")}
+                        </span>
+                      )}
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                          token.graduated
+                            ? "bg-cyan-400/15 text-cyan-300"
+                            : token.ready
+                              ? "bg-warning/15 text-warning"
+                              : "bg-accent/15 text-accent-foreground"
+                        }`}
+                      >
+                        {t(statusKey)}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/40 px-2.5 py-2">
@@ -490,13 +609,13 @@ export default function TokenMarket({
                     <div>
                       <p className="text-foreground-dim">{t("tokens.price")}</p>
                       <p className="mt-0.5 font-mono font-semibold text-foreground">
-                        {token.degraded ? "—" : `${formatRaw18(token.priceRaw18, 6)} ETH`}
+                        {token.degraded ? "—" : `${formatEth(token.priceRaw18)}`}
                       </p>
                     </div>
                     <div>
                       <p className="text-foreground-dim">{t("tokens.marketCap")}</p>
                       <p className="mt-0.5 font-mono font-semibold text-foreground">
-                        {token.degraded ? "—" : `${formatRaw18(token.marketCapRaw18, 2)} ETH`}
+                        {token.degraded ? "—" : `${formatEth(token.marketCapRaw18)}`}
                       </p>
                     </div>
                   </div>
@@ -506,7 +625,11 @@ export default function TokenMarket({
                       bps={token.progressBps}
                       label={t("tokens.progress")}
                       valueLabel={`${Math.round((token.progressBps / 100) * 10) / 10}%`}
+                      highlight={almost}
                     />
+                    {almost && (
+                      <p className="mt-1 text-[10px] font-medium text-warning">{t("tokens.tab.almostHint")}</p>
+                    )}
                   </div>
 
                   {token.graduated && (
@@ -575,11 +698,24 @@ export default function TokenMarket({
               );
             })}
           </div>
-          <p className="mt-4 text-center text-[11px] text-foreground-dim">
-            {t("tokens.footer", { count: visible.length })}
-          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11px] text-foreground-dim">
+              {t("tokens.countInTab", { shown: visible.length, total: visibleAll.length })}
+              {" · "}
+              {t("tokens.footer", { count: visibleAll.length })}
+            </p>
+            {visibleAll.length > pageSize && (
+              <Link
+                href={allHref}
+                className="inline-flex items-center gap-2 rounded-full border border-accent/40 px-4 py-2 text-[11px] font-bold text-accent-foreground transition hover:bg-accent/10"
+              >
+                {t("tokens.viewAllOnchain")}
+                <ArrowIcon />
+              </Link>
+            )}
+          </div>
 
-          <div className="mt-6 rounded-2xl border border-line bg-subtle p-4">
+          <div id="trade-panel" className="mt-6 scroll-mt-28 rounded-2xl border border-line bg-subtle p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-bold text-foreground">{t("trade.title")}</p>
@@ -609,11 +745,12 @@ export default function TokenMarket({
               selected.status === 1 ? (
                 <div className="mt-3">
                   <TradePanel
-                    key={selected.token}
+                    key={`${selected.token}:${initialMode}`}
                     curve={selected.curve}
                     token={selected}
                     account={account}
                     refreshNonce={tradeNonce}
+                    initialMode={initialMode}
                     onSuccess={onTradeSuccess}
                   />
                 </div>

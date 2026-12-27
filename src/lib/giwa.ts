@@ -40,9 +40,14 @@ export const CHAIN_ID = 91342;
 
 export function getPublicClient() {
   return createPublicClient({
-    chain: giwaSepolia,
-    // JSON-RPC batching keeps the template scan (one call per Config) fast on
-    // the public GIWA RPC, which otherwise rate-limits sequential calls.
+    chain: {
+      ...giwaSepolia,
+      // GIWA Sepolia pins the canonical Multicall3; viem needs it registered to
+      // batch curve/metadata reads instead of firing thousands of eth_call.
+      contracts: {
+        multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" },
+      },
+    },
     transport: http("https://sepolia-rpc.giwa.io", { batch: true }),
   });
 }

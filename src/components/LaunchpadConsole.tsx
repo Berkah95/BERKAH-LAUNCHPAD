@@ -35,7 +35,6 @@ import {
   type TemplateConfig,
 } from "@/lib/ammora";
 import ConsoleHeader from "@/components/ConsoleHeader";
-import TokenMarket from "@/components/TokenMarket";
 import { switchOrAddChain } from "@/lib/wallet";
 import { useSettings } from "@/lib/i18n";
 
@@ -155,7 +154,6 @@ export default function LaunchpadConsole() {
   const [buySlippage, setBuySlippage] = useState("50");
   const [buyPreview, setBuyPreview] = useState<BuyPreviewState | null>(null);
   const [buyResult, setBuyResult] = useState<BuyResult | null>(null);
-  const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
     const eth = window.ethereum;
@@ -439,7 +437,6 @@ export default function LaunchpadConsole() {
 
       setCreation(details);
       setBuyCurve(details.curve);
-      setRefreshNonce((value) => value + 1);
       setPreview(null);
       setNotice(t("console.notice.created"));
     } catch (cause) {
@@ -529,7 +526,6 @@ export default function LaunchpadConsole() {
         outDecimals,
       });
       setBuyPreview(null);
-      setRefreshNonce((value) => value + 1);
       setNotice(t("console.notice.swapped"));
     } catch (cause) {
       setError(message(cause));
@@ -924,7 +920,6 @@ export default function LaunchpadConsole() {
           </>
         )}
 
-        <TokenMarket refreshNonce={refreshNonce} />
       </div>
     </main>
   );
