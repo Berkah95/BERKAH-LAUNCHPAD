@@ -22,7 +22,6 @@ export const metadata: Metadata = {
   applicationName: "Berkah Launchpad",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
       { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
     ],
     apple: "/apple-touch-icon.png",

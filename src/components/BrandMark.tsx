@@ -9,9 +9,8 @@ export default function BrandMark({ className = "h-9 w-9" }: { className?: strin
     >
       <defs>
         <linearGradient id="brand-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#34d399" />
-          <stop offset="0.55" stopColor="#2dd4bf" />
-          <stop offset="1" stopColor="#22d3ee" />
+          <stop stopColor="#10b981" />
+          <stop offset="0.55" stopColor="#0d9488" />
         </linearGradient>
         <linearGradient id="brand-ink" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
           <stop stopColor="#04120e" />

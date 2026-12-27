@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  redirects: async () => [
+    {
+      source: '/launchpad/portfolio',
+      destination: '/portfolio',
+      permanent: false,
+    },
+  ],
   turbopack: {
     rules: {
       "*.css": {

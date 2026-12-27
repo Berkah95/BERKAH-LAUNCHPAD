@@ -14,7 +14,7 @@ const NAV = [
   { href: "/launchpad", key: "nav.create" as const },
   { href: "/launchpad/tokens", key: "nav.tokens" as const },
   { href: "/launchpad/onchain", key: "nav.onchain" as const },
-  { href: "/launchpad/portfolio", key: "nav.portfolio" as const },
+  { href: "/portfolio", key: "nav.portfolio" as const },
 ];
 
 export default function ConsoleHeader({

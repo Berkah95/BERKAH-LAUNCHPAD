@@ -75,7 +75,7 @@ export default function LandingHeader({
           <Link href="/launchpad" className="transition hover:text-accent-foreground">
             {t("nav.console")}
           </Link>
-          <Link href="/launchpad/portfolio" className="transition hover:text-accent-foreground">
+          <Link href="/portfolio" className="transition hover:text-accent-foreground">
             {t("nav.portfolio")}
           </Link>
         </nav>

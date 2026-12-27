@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PortfolioConsole from "@/components/PortfolioConsole";
+import PortfolioPageClient from "./PortfolioPageClient";
 
 export const metadata: Metadata = {
   title: "Portfolio | Berkah Launchpad",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function PortfolioPage() {
-  return <PortfolioConsole />;
+  return <PortfolioPageClient />;
 }
