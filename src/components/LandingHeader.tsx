@@ -135,7 +135,7 @@ export default function LandingHeader({
               {t("nav.console")}
             </Link>
             <Link
-              href="/launchpad/portfolio"
+              href="/portfolio"
               onClick={() => setMenuOpen(false)}
               className="rounded-xl px-3 py-3 font-bold text-accent-foreground transition hover:bg-panel"
             >

@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
       destination: '/tokens',
       permanent: false,
     },
+    {
+      source: '/token',
+      destination: '/onchain',
+      permanent: false,
+    },
   ],
   turbopack: {
     rules: {
