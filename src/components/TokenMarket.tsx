@@ -184,7 +184,7 @@ export default function TokenMarket({
   refreshNonce,
   onTrade,
   pageSize = 6,
-  allHref = "/launchpad/onchain",
+  allHref = "/onchain",
   focusToken = null,
   initialMode = "buy",
 }: {

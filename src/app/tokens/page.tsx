@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import TokensConsole from "@/components/TokensConsole";
+import TokensPageClient from "./TokensPageClient";
 
 export const metadata: Metadata = {
   title: "Daftar Token | Berkah Launchpad",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function TokensPage() {
-  return <TokensConsole />;
+  return <TokensPageClient />;
 }

@@ -101,7 +101,7 @@ function PortfolioCard({
   const { t } = useSettings();
   const stage = tokenStage(token);
   const statusKey = statusLabelKey(token.status);
-  const tradeHref = `/launchpad/tokens?token=${encodeURIComponent(token.token)}&mode=buy`;
+  const tradeHref = `/tokens?token=${encodeURIComponent(token.token)}&mode=buy`;
 
   return (
     <article
@@ -212,13 +212,13 @@ function PortfolioCard({
         ) : (
           <>
             <Link
-              href={`/launchpad/tokens?token=${encodeURIComponent(token.token)}&mode=buy`}
+              href={`/tokens?token=${encodeURIComponent(token.token)}&mode=buy`}
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2 text-[11px] font-black text-ink transition hover:brightness-105"
             >
               {t("portfolio.buy")}
             </Link>
             <Link
-              href={`/launchpad/tokens?token=${encodeURIComponent(token.token)}&mode=sell`}
+              href={`/tokens?token=${encodeURIComponent(token.token)}&mode=sell`}
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-line px-3 py-2 text-[11px] font-bold text-foreground-muted transition hover:border-accent/50 hover:text-accent-foreground"
             >
               {t("portfolio.sell")}
@@ -522,7 +522,7 @@ export default function PortfolioConsole() {
                       : t("portfolio.empty.purchasedBody")}
                   </p>
                   <Link
-                    href={activeTab === "created" ? "/launchpad" : "/launchpad/tokens"}
+                    href={activeTab === "created" ? "/launchpad" : "/tokens"}
                     className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-black text-ink transition hover:brightness-105"
                   >
                     {activeTab === "created" ? t("portfolio.cta.create") : t("portfolio.cta.explore")}

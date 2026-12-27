@@ -12,8 +12,8 @@ const short = (value: string) =>
 
 const NAV = [
   { href: "/launchpad", key: "nav.create" as const },
-  { href: "/launchpad/tokens", key: "nav.tokens" as const },
-  { href: "/launchpad/onchain", key: "nav.onchain" as const },
+  { href: "/tokens", key: "nav.tokens" as const },
+  { href: "/onchain", key: "nav.onchain" as const },
   { href: "/portfolio", key: "nav.portfolio" as const },
 ];
 

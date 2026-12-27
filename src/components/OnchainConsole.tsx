@@ -190,7 +190,7 @@ function TokenCard({
 
       <div className="mt-3 flex gap-2">
         <Link
-          href={`/launchpad/tokens?token=${encodeURIComponent(token.token)}&mode=buy`}
+          href={`/tokens?token=${encodeURIComponent(token.token)}&mode=buy`}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2 text-[11px] font-black text-ink transition hover:brightness-105"
         >
           {t("tokens.trade")}
@@ -362,7 +362,7 @@ export default function OnchainConsole() {
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <Link
-              href="/launchpad/tokens"
+              href="/tokens"
               className="inline-flex items-center gap-2 text-xs font-bold text-foreground-muted transition hover:text-accent-foreground"
             >
               ← {t("tokens.section.title")}

@@ -46,7 +46,7 @@ export default function TokensConsole() {
             </Link>
           </div>
           <Link
-            href="/launchpad/onchain"
+            href="/onchain"
             className="inline-flex items-center gap-2 rounded-full border border-accent/40 px-4 py-2 text-xs font-bold text-accent-foreground transition hover:bg-accent/10"
           >
             {t("tokens.viewAllOnchain")}

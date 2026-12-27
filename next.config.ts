@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
       destination: '/portfolio',
       permanent: false,
     },
+    {
+      source: '/launchpad/onchain',
+      destination: '/onchain',
+      permanent: false,
+    },
+    {
+      source: '/launchpad/tokens',
+      destination: '/tokens',
+      permanent: false,
+    },
   ],
   turbopack: {
     rules: {
