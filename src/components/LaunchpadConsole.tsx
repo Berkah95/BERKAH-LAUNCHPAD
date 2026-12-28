@@ -537,7 +537,7 @@ export default function LaunchpadConsole() {
   const wrongChain = chainId !== null && chainId !== CHAIN_ID;
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-canvas text-foreground">
+    <main className="font-web3 relative min-h-screen overflow-x-hidden bg-canvas text-foreground">
       <div className="pointer-events-none fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_5%,rgba(52,211,153,0.14),transparent_40%),radial-gradient(circle_at_85%_20%,rgba(34,211,238,0.1),transparent_42%)]" />
         <div className="grid-bg absolute inset-0 opacity-40" />

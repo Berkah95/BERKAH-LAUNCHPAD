@@ -276,7 +276,7 @@ export default function Home() {
         <TokenMarket />
       </div>
 
-      <section id="proyek" className="mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
+      <section id="proyek" className="font-web3 mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-accent-foreground">
@@ -336,7 +336,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="cara-kerja" className="border-y border-line bg-canvas-2">
+      <section id="cara-kerja" className="font-web3 border-y border-line bg-canvas-2">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
           <div className="max-w-2xl">
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-accent-foreground">
@@ -369,7 +369,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="dex-launchpad" className="mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
+      <section id="dex-launchpad" className="font-web3 mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:py-28">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-accent-foreground">
             {t("dex.eyebrow")}
@@ -537,7 +537,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="tentang" className="mx-auto max-w-7xl px-5 pb-20 sm:px-6 lg:pb-28">
+      <section id="tentang" className="font-web3 mx-auto max-w-7xl px-5 pb-20 sm:px-6 lg:pb-28">
         <div className="relative overflow-hidden rounded-[2rem] border border-accent/20 bg-gradient-to-br from-emerald-400/15 via-canvas-2 to-cyan-400/10 px-6 py-14 text-center sm:px-12">
           <div className="grid-bg pointer-events-none absolute inset-0 opacity-50" />
           <div className="relative">
