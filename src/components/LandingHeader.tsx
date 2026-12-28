@@ -56,7 +56,7 @@ export default function LandingHeader({
           ariaLabel={t("common.home")}
           className="flex items-center gap-2.5 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
-          <BrandMark className="h-9 w-9 drop-shadow-[0_0_18px_rgba(52,211,153,0.35)]" />
+          <BrandMark className="h-9 w-9" />
           <span className="hidden text-lg font-black tracking-tight text-foreground min-[380px]:inline">
             BERKAH<span className="text-accent">.</span>
           </span>

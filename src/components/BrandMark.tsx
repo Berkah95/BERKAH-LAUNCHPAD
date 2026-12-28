@@ -1,65 +1,47 @@
-/** Brand mark: a bold B monogram wrapped in a rising curve, in tosca/emerald. */
-export default function BrandMark({ className = "h-9 w-9" }: { className?: string }) {
+type BrandMarkProps = {
+  className?: string;
+  /** Unique gradient id so multiple marks on one page don't collide. */
+  gradientId?: string;
+};
+
+/** Brand mark: geometric "B" monogram in the Berkah emerald/teal gradient. */
+export default function BrandMark({
+  className = "h-9 w-9",
+  gradientId = "berkahGrad",
+}: BrandMarkProps) {
   return (
     <svg
-      viewBox="0 0 40 40"
+      viewBox="0 0 64 64"
       className={className}
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        <linearGradient id="brand-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#10b981" />
-          <stop offset="0.55" stopColor="#0d9488" />
-        </linearGradient>
-        <linearGradient id="brand-ink" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#04120e" />
-          <stop offset="1" stopColor="#06231c" />
+        <linearGradient
+          id={gradientId}
+          x1="0"
+          y1="0"
+          x2="64"
+          y2="64"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#0D9488" />
         </linearGradient>
       </defs>
-      <rect width="40" height="40" rx="11" fill="url(#brand-bg)" />
       <rect
-        x="1.5"
-        y="1.5"
-        width="37"
-        height="37"
-        rx="9.5"
-        fill="none"
-        stroke="#ffffff"
-        strokeOpacity="0.35"
+        x="4"
+        y="4"
+        width="56"
+        height="56"
+        rx="16"
+        fill={`url(#${gradientId})`}
       />
       <path
-        d="M14 10.5v19"
-        fill="none"
-        stroke="url(#brand-ink)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
+        d="M21 17H34.5C39.7467 17 44 20.8056 44 25.5C44 28.431 42.3396 31.0155 39.8118 32.5C43.1642 33.9144 45.5 37.0785 45.5 40.75C45.5 45.8586 41.0228 50 35.5 50H21V17ZM28 23V29.5H33.5C35.7091 29.5 37.5 28.0449 37.5 26.25C37.5 24.4551 35.7091 23 33.5 23H28ZM28 35.5V44H34.5C37.2614 44 39.5 42.0972 39.5 39.75C39.5 37.4028 37.2614 35.5 34.5 35.5H28Z"
+        fill="#FFFFFF"
       />
-      <path
-        d="M14 10.5h5.4a4.4 4.4 0 0 1 0 8.8h-5.4"
-        fill="none"
-        stroke="url(#brand-ink)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14 20h6.8a4.8 4.8 0 0 1 0 9.6h-6.8"
-        fill="none"
-        stroke="url(#brand-ink)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M23.5 28.5c6.5 0 10.5-5.5 10.5-14"
-        fill="none"
-        stroke="#ecfdf5"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        opacity="0.95"
-      />
-      <circle cx="34" cy="13.5" r="2.1" fill="#ecfdf5" />
+      <circle cx="48" cy="16" r="4" fill="#A7F3D0" />
     </svg>
   );
 }
